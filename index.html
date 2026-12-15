@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#D6336C">
+<meta name="theme-color" content="#2E6FA8">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="عيلة سعيدة">
@@ -13,16 +14,16 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
-  --cream:#FFF7FA;--card:#FFFFFF;--ink:#2E2A26;--muted:#8A7780;--line:#F7E3EC;
-  --coral:#D6336C;--coral-d:#A82553;--coral-s:#FFE3EE;
+  --cream:#FAF9F6;--card:#FFFFFF;--ink:#2E2A26;--muted:#8A7F72;--line:#E8E4DC;
+  --coral:#2E6FA8;--coral-d:#1D4B72;--coral-s:#E3EEF8;
   --teal:#2F9E8F;--teal-s:#DDF3EF;
   --gold:#F2B33D;--gold-s:#FFF1D6;
-  --r:22px;--sh:0 8px 22px rgba(170,80,115,.10);
+  --r:22px;--sh:0 8px 22px rgba(46,111,168,.10);
 }
 html,body{margin:0;padding:0;min-height:100%}
 body{
   font-family:"Cairo","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
-  background:linear-gradient(180deg,#FFFBFD 0%,#FFF0F6 55%,#FFE3ED 100%);
+  background:linear-gradient(180deg,#FBFAF7 0%,#F2F4F7 55%,#E7EDF4 100%);
   background-attachment:fixed;color:var(--ink);font-size:17px;line-height:1.55;
   -webkit-font-smoothing:antialiased;
 }
@@ -48,21 +49,21 @@ p{margin:0}
   display:flex;align-items:center;justify-content:center;gap:8px;
   width:100%;min-height:54px;border:0;border-radius:18px;
   font-family:inherit;font-size:19px;font-weight:800;color:#fff;
-  background:linear-gradient(180deg,#E8548A,#D6336C);
-  box-shadow:0 8px 18px rgba(214,51,108,.28);cursor:pointer;
+  background:linear-gradient(180deg,#3E83BD,#2E6FA8);
+  box-shadow:0 8px 18px rgba(46,111,168,.28);cursor:pointer;
   transition:transform .12s ease,box-shadow .12s ease;
 }
-.btn:active{transform:translateY(2px);box-shadow:0 4px 10px rgba(214,51,108,.24)}
+.btn:active{transform:translateY(2px);box-shadow:0 4px 10px rgba(46,111,168,.24)}
 .btn.ghost{background:#fff;color:var(--coral);box-shadow:inset 0 0 0 2px var(--coral-s),0 4px 12px rgba(140,100,60,.06)}
 .btn.sm{min-height:46px;font-size:16.5px;border-radius:14px;box-shadow:none}
 .btn.plain{background:none;box-shadow:none;color:var(--muted);font-size:15px;font-weight:700;min-height:40px}
 .btn[disabled]{opacity:.45;pointer-events:none}
 
 label.f{display:block;font-size:14.5px;font-weight:700;color:var(--muted);margin-bottom:7px}
-select.sel{width:100%;font-family:inherit;font-size:18px;font-weight:700;color:var(--ink);background:#FFFBFD;border:2px solid var(--line);border-radius:15px;padding:13px 14px;outline:none;appearance:none;background-image:linear-gradient(45deg,transparent 49%,#C4B8AC 50%),linear-gradient(-45deg,transparent 49%,#C4B8AC 50%);background-size:8px 8px,8px 8px;background-position:left 18px center,left 26px center;background-repeat:no-repeat}
+select.sel{width:100%;font-family:inherit;font-size:18px;font-weight:700;color:var(--ink);background:#FBFAF7;border:2px solid var(--line);border-radius:15px;padding:13px 14px;outline:none;appearance:none;background-image:linear-gradient(45deg,transparent 49%,#C4B8AC 50%),linear-gradient(-45deg,transparent 49%,#C4B8AC 50%);background-size:8px 8px,8px 8px;background-position:left 18px center,left 26px center;background-repeat:no-repeat}
 input[type=text],input[type=password],input[type=number]{
   width:100%;font-family:inherit;font-size:18px;font-weight:700;color:var(--ink);
-  background:#FFFBFD;border:2px solid var(--line);border-radius:15px;
+  background:#FBFAF7;border:2px solid var(--line);border-radius:15px;
   padding:13px 14px;outline:none;transition:border-color .15s ease,background .15s ease;
 }
 input:focus{border-color:var(--coral);background:#fff}
@@ -80,9 +81,9 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 
 /* top bar */
 .top{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px;gap:10px}
-.stickybar{position:sticky;top:0;z-index:40;display:flex;gap:9px;margin:0 -18px 12px;padding:8px 18px 9px;background:rgba(255,249,252,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #F8E3EC}
-.sbi{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fff;border:1px solid #F8E3EC;border-radius:14px;padding:6px 12px;box-shadow:0 2px 8px rgba(190,120,155,.07)}
-.sbl{font-size:12.5px;color:#8A7780;font-weight:700}
+.stickybar{position:sticky;top:0;z-index:40;display:flex;gap:9px;margin:0 -18px 12px;padding:8px 18px 9px;background:rgba(250,249,246,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #E6E0D8}
+.sbi{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fff;border:1px solid #E6E0D8;border-radius:14px;padding:6px 12px;box-shadow:0 2px 8px rgba(140,150,160,.09)}
+.sbl{font-size:12.5px;color:#8A7F72;font-weight:700}
 .sbi b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
 .who{display:flex;align-items:center;gap:11px}
 .ava{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:20px;font-weight:800;background:var(--coral-s);flex:0 0 auto}
@@ -92,7 +93,7 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 .iconbtn{width:42px;height:42px;border-radius:14px;border:0;background:#fff;box-shadow:var(--sh);font-size:18px;cursor:pointer;color:var(--ink);display:grid;place-items:center}
 
 /* score hero */
-.hero{background:linear-gradient(135deg,#F0649B,#D6336C 55%,#A82553);color:#fff;border-radius:26px;padding:20px 18px;box-shadow:0 12px 26px rgba(214,51,108,.30);position:relative;overflow:hidden}
+.hero{background:linear-gradient(135deg,#5296CC,#2E6FA8 55%,#1D4B72);color:#fff;border-radius:26px;padding:20px 18px;box-shadow:0 12px 26px rgba(46,111,168,.30);position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.12);top:-70px;left:-50px}
 .hero .num{font-size:52px;font-weight:800;line-height:1;letter-spacing:-1px}
 .hero .lbl{font-size:15px;opacity:.92;font-weight:700}
@@ -131,20 +132,20 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 .tbl{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
 .tr{display:grid;grid-template-columns:34px 1fr 66px 72px;align-items:center;gap:6px;padding:11px 12px;border-bottom:1px solid var(--line)}
 .tr:last-child{border-bottom:0}
-.tr.head{background:#FFF7FA;border-bottom:1px solid var(--line)}
+.tr.head{background:#FAF9F6;border-bottom:1px solid var(--line)}
 .tr.head div{font-size:12.5px;font-weight:800;color:var(--muted)}
 .tr .c{text-align:center;font-weight:800;font-size:16px}
 .tr .c.m{color:var(--coral)}
-.tr.me{background:#FFF3F8}
-.rank{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;background:#F7EAF0;color:var(--muted)}
+.tr.me{background:#F4F7FB}
+.rank{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;background:#F1F4F8;color:var(--muted)}
 .rank.g1{background:var(--gold);color:#fff}
 .rank.g2{background:#D9D3CB;color:#fff}
 .rank.g3{background:#E4B98F;color:#fff}
-.prog{height:9px;border-radius:99px;background:#F8E4ED;overflow:hidden;margin-top:8px}
-.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#F28CB4,#D6336C)}
+.prog{height:9px;border-radius:99px;background:#E9F0F7;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8FBBDF,#2E6FA8)}
 
 /* nav */
-.nav{position:sticky;bottom:0;display:flex;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,249,252,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);margin-top:auto}
+.nav{position:sticky;bottom:0;display:flex;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(250,249,246,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);margin-top:auto}
 .nav button{flex:1;border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:800;color:#B49AA6;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:14px}
 .nav button b{display:block;width:22px;height:22px}
 .nav button svg{width:22px;height:22px;display:block}
@@ -158,15 +159,15 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 .done .big{font-size:46px}
 
 /* ===== التثبيت على الموبايل + هينت البونص ===== */
-.instcard{background:#fff;border:1px solid #F8D9E6;border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px}
+.instcard{background:#fff;border:1px solid #DCE7F1;border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px}
 .instt{font-weight:800;font-size:16.5px;color:var(--ink)}
 .insts{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.5}
-.insthint{background:var(--coral-s);border:1px solid #F8C7DC;border-radius:14px;padding:9px 12px;margin-top:9px;font-size:13.5px;color:var(--coral-d);line-height:1.55}
-.instbtn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:11px;border:0;border-radius:16px;background:linear-gradient(180deg,#E8548A,#D6336C);color:#fff;font-family:inherit;font-weight:800;font-size:16px;padding:14px 10px;cursor:pointer;box-shadow:0 8px 18px rgba(214,51,108,.24)}
+.insthint{background:var(--coral-s);border:1px solid #CDDDEB;border-radius:14px;padding:9px 12px;margin-top:9px;font-size:13.5px;color:var(--coral-d);line-height:1.55}
+.instbtn{display:flex;align-items:center;justify-content:center;width:100%;margin-top:11px;border:0;border-radius:16px;background:linear-gradient(180deg,#3E83BD,#2E6FA8);color:#fff;font-family:inherit;font-weight:800;font-size:16px;padding:14px 10px;cursor:pointer;box-shadow:0 8px 18px rgba(46,111,168,.24)}
 .instbtn:active{transform:translateY(2px)}
-.hintcard{background:linear-gradient(180deg,#FFF7FB,#FFEFF6);border:1px solid #F8D9E6;border-radius:var(--r);box-shadow:var(--sh);padding:13px 15px;margin-bottom:12px}
+.hintcard{background:linear-gradient(180deg,#F8FAFC,#EEF3F8);border:1px solid #DCE7F1;border-radius:var(--r);box-shadow:var(--sh);padding:13px 15px;margin-bottom:12px}
 .hintt{font-weight:800;font-size:15.5px;color:var(--coral-d)}
-.hints{font-size:13.5px;color:#7A5A67;margin-top:3px;line-height:1.55}
+.hints{font-size:13.5px;color:#5D6470;margin-top:3px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -256,15 +257,15 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'familyScore.v1';
-var APP_VERSION = 'v14';
+var APP_VERSION = 'v15';
 var OWNER_ID = 'mohamed'; /* الإعدادات بتظهر لمحمد بس */
 
 var MEMBERS = [{
   id: 'mohamed',
   name: 'محمد',
   emoji: '👨🏻',
-  tone: '#C2416B',
-  bg: '#FFE3EE'
+  tone: '#2E6FA8',
+  bg: '#E3EEF8'
 }, {
   id: 'emo',
   name: 'إيمو',
@@ -988,7 +989,7 @@ function go(name) {
 
 /* ====================== شاشة الترحيب ====================== */
 function viewWelcome() {
-  h('<div class="screen welcome">' + '<svg class="logo" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg"><circle cx="120" cy="98" r="84" fill="#FFEFF5"/><circle cx="190" cy="38" r="13" fill="#F7A8C4"/><path d="M120 16 L174 56 L66 56 Z" fill="#D6336C"/><rect x="76" y="56" width="88" height="54" rx="12" fill="#FFFDFB" stroke="#D6336C" stroke-width="3"/><g transform="translate(107.6,68.6) scale(1.04)"><path d="M12 21s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 12c0 4.65-7 9-7 9z" fill="#D6336C"/></g><path d="M36 168h168" stroke="#F2DCE6" stroke-width="7" stroke-linecap="round"/><path d="M57 168a15 15 0 0 1 30 0z" fill="#D6336C"/><circle cx="72" cy="144.5" r="9.5" fill="#D6336C"/><path d="M88 168a14 14 0 0 1 28 0z" fill="#D96A9A"/><circle cx="102" cy="146.5" r="8.5" fill="#D96A9A"/><path d="M117 168a11 11 0 0 1 22 0z" fill="#7C6BD6"/><circle cx="128" cy="150.5" r="7" fill="#7C6BD6"/><path d="M140 168a10 10 0 0 1 20 0z" fill="#2F9E8F"/><circle cx="150" cy="151.5" r="6.5" fill="#2F9E8F"/><path d="M161 168a9 9 0 0 1 18 0z" fill="#C9962B"/><circle cx="170" cy="152.5" r="6" fill="#C9962B"/></svg>' + '<h1>عيلة سعيدة</h1>' + '<p class="sub">نقط كل واحد في البيت: صلوات، قرآن، صدقة، ومساعدة ماما. واللي يجمع أكتر ياخد الجايزة.</p>' + '<button class="btn" onclick="startGate()">ادخل</button>' + (storageOk ? '' : '<p class="tiny" style="margin-top:14px;color:#B0442C;font-weight:700">المتصفح ده مش بيحفظ البيانات، افتح الملف من كروم.</p>') + '</div>');
+  h('<div class="screen welcome">' + '<svg class="logo" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg"><circle cx="120" cy="98" r="84" fill="#EAF1F8"/><circle cx="190" cy="38" r="13" fill="#A8C6E4"/><path d="M120 16 L174 56 L66 56 Z" fill="#2E6FA8"/><rect x="76" y="56" width="88" height="54" rx="12" fill="#FFFDFB" stroke="#2E6FA8" stroke-width="3"/><g transform="translate(107.6,68.6) scale(1.04)"><path d="M12 21s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 12c0 4.65-7 9-7 9z" fill="#2E6FA8"/></g><path d="M36 168h168" stroke="#E4E0D8" stroke-width="7" stroke-linecap="round"/><path d="M57 168a15 15 0 0 1 30 0z" fill="#2E6FA8"/><circle cx="72" cy="144.5" r="9.5" fill="#2E6FA8"/><path d="M88 168a14 14 0 0 1 28 0z" fill="#D96A9A"/><circle cx="102" cy="146.5" r="8.5" fill="#D96A9A"/><path d="M117 168a11 11 0 0 1 22 0z" fill="#7C6BD6"/><circle cx="128" cy="150.5" r="7" fill="#7C6BD6"/><path d="M140 168a10 10 0 0 1 20 0z" fill="#2F9E8F"/><circle cx="150" cy="151.5" r="6.5" fill="#2F9E8F"/><path d="M161 168a9 9 0 0 1 18 0z" fill="#C9962B"/><circle cx="170" cy="152.5" r="6" fill="#C9962B"/></svg>' + '<h1>عيلة سعيدة</h1>' + '<p class="sub">نقط كل واحد في البيت: صلوات، قرآن، صدقة، ومساعدة ماما. واللي يجمع أكتر ياخد الجايزة.</p>' + '<button class="btn" onclick="startGate()">ادخل</button>' + (storageOk ? '' : '<p class="tiny" style="margin-top:14px;color:#B0442C;font-weight:700">المتصفح ده مش بيحفظ البيانات، افتح الملف من كروم.</p>') + '</div>');
 }
 
 /* ====================== الدخول / إنشاء حساب ====================== */
@@ -1006,7 +1007,7 @@ function startGate() {
   render();
 }
 function viewGate() {
-  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#FFE3EE;color:#D6336C">' + IC.lock + '</div>' + '<div><h2>دخول</h2><div class="tiny muted">اكتب اليوزر والباسورد</div></div></div></div>' + warnBar() + '<div class="card">' + '<div class="field"><label class="f">اليوزر نيم</label><input type="text" id="u" autocomplete="username" placeholder="مثال: mohamed"></div>' + '<div class="field"><label class="f">الباسورد</label><input type="password" id="p" autocomplete="current-password" placeholder="••••••"></div>' + '<div class="err" id="e"></div>' + '<button class="btn" onclick="doLogin()">دخول</button>' + '</div>' + '<button class="btn ghost" style="margin-top:12px" onclick="view={name:\'accounts\'};render()">دخلني على حسابي من غير باسورد</button>' + '<button class="btn plain" onclick="view={name:\'reset\'};render()">نسيت الباسورد؟</button>' + (accountsCount() < MEMBERS.length ? '<button class="btn plain" style="margin-top:14px" onclick="view={name:\'signup\',step:\'pick\'};render()">عضو جديد؟ اعمل حساب</button>' : '') + '<div class="grow"></div>' + '<p class="tiny muted center" style="padding-bottom:20px">الحسابات على الجهاز ده بس · ' + APP_VERSION + '</p>' + '</div>');
+  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.lock + '</div>' + '<div><h2>دخول</h2><div class="tiny muted">اكتب اليوزر والباسورد</div></div></div></div>' + warnBar() + '<div class="card">' + '<div class="field"><label class="f">اليوزر نيم</label><input type="text" id="u" autocomplete="username" placeholder="مثال: mohamed"></div>' + '<div class="field"><label class="f">الباسورد</label><input type="password" id="p" autocomplete="current-password" placeholder="••••••"></div>' + '<div class="err" id="e"></div>' + '<button class="btn" onclick="doLogin()">دخول</button>' + '</div>' + '<button class="btn ghost" style="margin-top:12px" onclick="view={name:\'accounts\'};render()">دخلني على حسابي من غير باسورد</button>' + '<button class="btn plain" onclick="view={name:\'reset\'};render()">نسيت الباسورد؟</button>' + (accountsCount() < MEMBERS.length ? '<button class="btn plain" style="margin-top:14px" onclick="view={name:\'signup\',step:\'pick\'};render()">عضو جديد؟ اعمل حساب</button>' : '') + '<div class="grow"></div>' + '<p class="tiny muted center" style="padding-bottom:20px">الحسابات على الجهاز ده بس · ' + APP_VERSION + '</p>' + '</div>');
   setTimeout(function () {
     var u = document.getElementById('u');
     if (u) u.focus();
@@ -1089,7 +1090,7 @@ function viewReset() {
   var users = Object.keys(db.accounts).map(function (k) {
     return (db.accounts[k] || {}).username;
   }).filter(Boolean);
-  var head = '<div class="top"><div class="who"><div class="ava" style="background:#FFE3EE;color:#D6336C">' + IC.lock + '</div>' + '<div><h2>نسيت الباسورد</h2><div class="tiny muted">اختار يوزرك وحط باسورد جديد</div></div></div></div>';
+  var head = '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.lock + '</div>' + '<div><h2>نسيت الباسورد</h2><div class="tiny muted">اختار يوزرك وحط باسورد جديد</div></div></div></div>';
   if (!users.length) {
     h('<div class="screen">' + head + warnBar() + '<div class="card">' + '<h3 style="margin-bottom:8px">مفيش حسابات محفوظة في النسخة دي</h3>' + '<p class="small muted">الحسابات بتتخزن في المتصفح اللي بتفتح منه الملف. لو عملت حساب قبل كده، يبقى الملف ده اتفتح من متصفح تاني، أو بيانات المتصفح اتمسحت.</p>' + '<button class="btn" style="margin-top:14px" onclick="startGate()">اعمل حساب جديد</button>' + '</div>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'gate\')">رجوع للدخول</button>' + '</div>');
     return;
@@ -1145,7 +1146,7 @@ function doReset() {
 }
 function viewSignup() {
   if (view.step === 'pick') {
-    h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#FFE3EE;color:#D6336C">' + IC.wave + '</div>' + '<div><h2>مين إنت؟</h2><div class="tiny muted">اختار اسمك عشان تعمل حساب</div></div></div></div>' + '<div class="stack">' + MEMBERS.map(function (m) {
+    h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.wave + '</div>' + '<div><h2>مين إنت؟</h2><div class="tiny muted">اختار اسمك عشان تعمل حساب</div></div></div></div>' + '<div class="stack">' + MEMBERS.map(function (m) {
       return '<button class="card between" style="width:100%;border:0;text-align:right;cursor:pointer;font-family:inherit;margin-bottom:10px" ' + ' onclick="pickMember(\'' + m.id + '\')">' + '<div class="row">' + ava(m) + '<div><h3>' + m.name + '</h3>' + '<div class="tiny muted">' + (hasAccount(m.id) ? 'عنده حساب، سجّل دخول' : 'لسه معملش حساب') + '</div></div></div>' + '<span style="color:#C4B8AC;font-size:20px">‹</span>' + '</button>';
     }).join('') + '</div>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'welcome\')">رجوع</button>' + '</div>');
     return;
