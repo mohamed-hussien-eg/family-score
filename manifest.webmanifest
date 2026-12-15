@@ -9,8 +9,8 @@
   "id": "/family-score/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFF7EF",
-  "theme_color": "#FFF7EF",
+  "background_color": "#FFF7FA",
+  "theme_color": "#D6336C",
   "icons": [
     {
       "src": "icon.svg",
