@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" fill="#FFF7FA"/>
-  <circle cx="256" cy="248" r="196" fill="#FFEFF5"/>
-  <circle cx="392" cy="132" r="26" fill="#F7A8C4"/>
-  <path d="M256 118 L400 226 L112 226 Z" fill="#D6336C"/>
-  <rect x="140" y="226" width="232" height="164" rx="30" fill="#FFFDFB" stroke="#D6336C" stroke-width="14"/>
-  <path d="M256 344s-52-30-52-62a30 30 0 0 1 52-19 30 30 0 0 1 52 19c0 32-52 62-52 62z" fill="#D6336C"/>
-  <rect x="112" y="404" width="288" height="22" rx="11" fill="#F2DCE6"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="115" ry="115" fill="#2E6FA8"/><g transform="translate(-34,-54) scale(0.80)"><path d="M256,392 C210,360 120,300 120,224 C120,178 156,148 196,148 C224,148 244,162 256,182 C268,162 288,148 316,148 C356,148 392,178 392,224 C392,300 302,360 256,392 Z" fill="#F7FBFF"/></g><g transform="translate(178,96) scale(0.55)"><path d="M256,392 C210,360 120,300 120,224 C120,178 156,148 196,148 C224,148 244,162 256,182 C268,162 288,148 316,148 C356,148 392,178 392,224 C392,300 302,360 256,392 Z" fill="#E3EEF8"/></g><text x="256" y="440" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#F7FBFF" letter-spacing="0.5">Happy Family</text></svg>
