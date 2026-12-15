@@ -9,8 +9,8 @@
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="عيلة سعيدة">
-<title>عيلة سعيدة</title>
+<meta name="apple-mobile-web-app-title" content="Happy Family">
+<title>Happy Family</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -257,7 +257,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'familyScore.v1';
-var APP_VERSION = 'v15';
+var APP_VERSION = 'v16';
 var OWNER_ID = 'mohamed'; /* الإعدادات بتظهر لمحمد بس */
 
 var MEMBERS = [{
@@ -989,7 +989,7 @@ function go(name) {
 
 /* ====================== شاشة الترحيب ====================== */
 function viewWelcome() {
-  h('<div class="screen welcome">' + '<svg class="logo" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg"><circle cx="120" cy="98" r="84" fill="#EAF1F8"/><circle cx="190" cy="38" r="13" fill="#A8C6E4"/><path d="M120 16 L174 56 L66 56 Z" fill="#2E6FA8"/><rect x="76" y="56" width="88" height="54" rx="12" fill="#FFFDFB" stroke="#2E6FA8" stroke-width="3"/><g transform="translate(107.6,68.6) scale(1.04)"><path d="M12 21s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 12c0 4.65-7 9-7 9z" fill="#2E6FA8"/></g><path d="M36 168h168" stroke="#E4E0D8" stroke-width="7" stroke-linecap="round"/><path d="M57 168a15 15 0 0 1 30 0z" fill="#2E6FA8"/><circle cx="72" cy="144.5" r="9.5" fill="#2E6FA8"/><path d="M88 168a14 14 0 0 1 28 0z" fill="#D96A9A"/><circle cx="102" cy="146.5" r="8.5" fill="#D96A9A"/><path d="M117 168a11 11 0 0 1 22 0z" fill="#7C6BD6"/><circle cx="128" cy="150.5" r="7" fill="#7C6BD6"/><path d="M140 168a10 10 0 0 1 20 0z" fill="#2F9E8F"/><circle cx="150" cy="151.5" r="6.5" fill="#2F9E8F"/><path d="M161 168a9 9 0 0 1 18 0z" fill="#C9962B"/><circle cx="170" cy="152.5" r="6" fill="#C9962B"/></svg>' + '<h1>عيلة سعيدة</h1>' + '<p class="sub">نقط كل واحد في البيت: صلوات، قرآن، صدقة، ومساعدة ماما. واللي يجمع أكتر ياخد الجايزة.</p>' + '<button class="btn" onclick="startGate()">ادخل</button>' + (storageOk ? '' : '<p class="tiny" style="margin-top:14px;color:#B0442C;font-weight:700">المتصفح ده مش بيحفظ البيانات، افتح الملف من كروم.</p>') + '</div>');
+  h('<div class="screen welcome">' + '<svg class="logo" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg"><circle cx="120" cy="98" r="84" fill="#EAF1F8"/><circle cx="190" cy="38" r="13" fill="#A8C6E4"/><path d="M120 16 L174 56 L66 56 Z" fill="#2E6FA8"/><rect x="76" y="56" width="88" height="54" rx="12" fill="#FFFDFB" stroke="#2E6FA8" stroke-width="3"/><g transform="translate(107.6,68.6) scale(1.04)"><path d="M12 21s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 12c0 4.65-7 9-7 9z" fill="#2E6FA8"/></g><path d="M36 168h168" stroke="#E4E0D8" stroke-width="7" stroke-linecap="round"/><path d="M57 168a15 15 0 0 1 30 0z" fill="#2E6FA8"/><circle cx="72" cy="144.5" r="9.5" fill="#2E6FA8"/><path d="M88 168a14 14 0 0 1 28 0z" fill="#D96A9A"/><circle cx="102" cy="146.5" r="8.5" fill="#D96A9A"/><path d="M117 168a11 11 0 0 1 22 0z" fill="#7C6BD6"/><circle cx="128" cy="150.5" r="7" fill="#7C6BD6"/><path d="M140 168a10 10 0 0 1 20 0z" fill="#2F9E8F"/><circle cx="150" cy="151.5" r="6.5" fill="#2F9E8F"/><path d="M161 168a9 9 0 0 1 18 0z" fill="#C9962B"/><circle cx="170" cy="152.5" r="6" fill="#C9962B"/></svg>' + '<h1 dir="ltr" style="letter-spacing:0.5px">Happy Family</h1>' + '<p class="sub">نقط كل واحد في البيت: صلوات، قرآن، صدقة، ومساعدة ماما. واللي يجمع أكتر ياخد الجايزة.</p>' + '<button class="btn" onclick="startGate()">ادخل</button>' + (storageOk ? '' : '<p class="tiny" style="margin-top:14px;color:#B0442C;font-weight:700">المتصفح ده مش بيحفظ البيانات، افتح الملف من كروم.</p>') + '</div>');
 }
 
 /* ====================== الدخول / إنشاء حساب ====================== */
