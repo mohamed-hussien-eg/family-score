@@ -412,7 +412,7 @@ var FIREBASE_CFG = {
   messagingSenderId: '1036776256917',
   appId: '1:1036776256917:web:8b37d67b1b1d115103329c'
 };
-var cloud = { on: false, fs: null, members: null, root: null, lastWrite: 0, started: false };
+var cloud = { on: false, fs: null, members: null, root: null, lastWrite: 0, started: false, user: null, listeners: false };
 function cloudReady() {
   return !!(FIREBASE_CFG && FIREBASE_CFG.projectId && window.firebase);
 }
@@ -453,21 +453,68 @@ function cloudApplyMembers(snap) {
   db.logs = logs;
   return true;
 }
-function cloudInit() {
-  if (!cloudReady() || cloud.started) { syncNotice(); return; }
-  cloud.started = true;
+/* ===== تسجيل الدخول بجوجل (إيميلات العيلة بس) ===== */
+function authGate(show, msg) {
+  var el = document.getElementById('authgate');
+  if (!show) {
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    document.body.style.overflow = '';
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'authgate';
+    el.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#F9FCFE,#EFF4F9);display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl');
+    el.innerHTML = '<div style="max-width:340px;width:100%;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(45,75,110,.16);padding:22px;text-align:center;font-family:Tahoma,Arial,sans-serif">' +
+      '<div style="font-size:20px;font-weight:800;color:#26333F;margin-bottom:6px">عيلة سعيدة</div>' +
+      '<div style="font-size:13px;color:#7D8B99;line-height:1.7;margin-bottom:16px">سجّل الدخول بحساب جوجل بتاعك عشان تشوف نقط العيلة.</div>' +
+      '<button id="gbtn" onclick="googleSignIn()" style="width:100%;border:1px solid #D3DFEC;background:#fff;color:#26333F;font-weight:800;font-size:15px;border-radius:14px;padding:13px 12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px">' +
+      '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.7l7.8 6.1C12.3 13.8 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.7 5.2-4.8 7.3l7.6 5.9c4.5-4.1 6.8-10.2 6.8-17.2z"/><path fill="#FBBC05" d="M10.4 28.2c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.1 0 19.9 0 23.5s.9 7.4 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.2 0 11.4-2 15.3-5.6l-7.6-5.9c-2.1 1.4-4.8 2.3-7.7 2.3-6.4 0-11.7-4.3-13.6-10.1l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/></svg>' +
+      'الدخول بجوجل</button>' +
+      '<div id="gmsg" style="font-size:12.5px;color:#A8453A;line-height:1.6;margin-top:12px">' + (msg || '') + '</div>' +
+      '</div>';
+    document.body.appendChild(el);
+  }
+  if (msg) {
+    var m = document.getElementById('gmsg');
+    if (m) m.textContent = msg;
+  }
+  document.body.style.overflow = 'hidden';
+}
+function googleSignIn() {
+  var m = document.getElementById('gmsg');
+  if (m) m.textContent = 'بنفتح نافذة جوجل…';
   try {
-    firebase.initializeApp(FIREBASE_CFG);
-    cloud.fs = firebase.firestore();
-    cloud.root = cloud.fs.collection('families').doc('saeeda');
-    cloud.members = cloud.root.collection('members');
-    firebase.auth().signInAnonymously().then(function () {
-      cloud.on = true;
+    var provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    firebase.auth().signInWithPopup(provider).catch(function (err) {
+      var code = (err && err.code) || '';
+      var txt = 'مش عارفين نسجّل الدخول دلوقتي. جرّب تاني.';
+      if (code === 'auth/unauthorized-domain') txt = 'الدومين مش متسجل في فايربيز.';
+      if (code === 'auth/popup-blocked') txt = 'المتصفح منع النافذة. اسمح بالنوافذ وجرّب تاني.';
+      if (code === 'auth/popup-closed-by-user') txt = 'النافذة اتقفلت قبل ما تخلص. جرّب تاني.';
+      if (code === 'auth/cancelled-popup-request') txt = 'في نافذة تانية مفتوحة. اقفلها وجرّب.';
+      if (m) m.textContent = txt;
+    });
+  } catch (e) {
+    if (m) m.textContent = 'المتصفح مش قادر يفتح تسجيل الدخول.';
+  }
+}
+function googleSignOut() {
+  try { firebase.auth().signOut(); } catch (e) {}
+}
+function cloudStartListeners() {
+  cloud.on = true;
       cloud.members.onSnapshot(function (snap) {
         if (!snap.size) { cloudPush(); return; }
         if (Date.now() - cloud.lastWrite < 1500) return; /* صدى الكتابة بتاعتنا */
         if (cloudApplyMembers(snap)) { ensureDb(); cloudMaybeRender(); }
-      }, function () { cloud.on = false; syncNotice(); });
+      }, function (err) {
+        cloud.on = false;
+        cloud.listeners = false;
+        if (err && err.code === 'permission-denied') authGate(true, 'الحساب ده مش مسموح له يدخل بيانات العيلة. استخدم إيميل العيلة.');
+        syncNotice();
+      });
       cloud.root.onSnapshot(function (snap) {
         var v = (snap && snap.exists) ? (snap.data() || {}) : {};
         if (v && v.data) {
@@ -477,7 +524,33 @@ function cloudInit() {
         }
       }, function () {});
       syncNotice();
-    }).catch(function () { cloud.on = false; syncNotice(); });
+}
+function cloudInit() {
+  if (!cloudReady() || cloud.started) { syncNotice(); return; }
+  cloud.started = true;
+  try {
+    firebase.initializeApp(FIREBASE_CFG);
+    cloud.fs = firebase.firestore();
+    cloud.root = cloud.fs.collection('families').doc('saeeda');
+    cloud.members = cloud.root.collection('members');
+    firebase.auth().onAuthStateChanged(function (u) {
+      cloud.user = u || null;
+      if (!u) {
+        cloud.on = false;
+        authGate(true, '');
+        syncNotice();
+        return;
+      }
+      if (cloud.lastUid !== u.uid) {
+        cloud.lastUid = u.uid;
+        cloud.listeners = false;
+      }
+      authGate(false);
+      if (!cloud.listeners) {
+        cloud.listeners = true;
+        cloudStartListeners();
+      }
+    });
   } catch (e) {
     cloud.on = false;
     syncNotice();
