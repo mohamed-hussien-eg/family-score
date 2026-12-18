@@ -989,7 +989,7 @@ function approvalItems() {
 }
 function myApprovalItems() {
   return approvalItems().filter(function (a) {
-    return a.approver !== session;
+    return canApprove(a);
   });
 }
 function approvalState(mid, aid, key) {
@@ -1574,7 +1574,7 @@ function viewMe() {
     return '<div class="item">' + '<div class="between"><div class="name">' + pr.name + (pr.id === 'fajr' ? ' <span class="chip t" style="font-size:11px;padding:3px 8px">ضعف النقط</span>' : '') + '</div>' + (v ? '<div class="pts">+' + (v === 'start' ? ps : pe) + '</div>' : '') + '</div>' + '<div class="seg">' + '<button class="' + (v === 'start' ? 'on' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'start\')">أول الوقت<span>+' + ps + '</span></button>' + '<button class="' + (v === 'end' ? 'on warm' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'end\')">' + (pr.id === 'fajr' ? 'قبل الشروق' : 'آخر الوقت') + '<span>+' + pe + '</span></button>' + '</div>' + '</div>';
   }).join('');
   var heldItems = workItems().filter(function (a) {
-    return a.approver !== session && d.approvals && d.approvals[a.id] === 'pending';
+    return d.approvals && d.approvals[a.id] === 'pending';
   });
   var held = heldItems.reduce(function (t, a) {
     return t + (Number(a.points) || 0);
@@ -1588,7 +1588,7 @@ function viewMe() {
   var quranPts = Math.min((Number(d.quran) || 0) * (Number(s.quranPerPage) || 0), Number(s.quranMax) || 0);
   var quranMaxPages = Math.ceil((Number(s.quranMax) || 0) / (Number(s.quranPerPage) || 1));
   var myApprovals = approvalItems().filter(function (a) {
-    return a.approver === session;
+    return canApprove(a);
   });
   var reqs = pendingRequests();
   var reqCard = !myApprovals.length ? '' : '<div class="card" style="margin-top:14px;border:2px solid #F3D79A">' + '<div class="between" style="margin-bottom:' + (reqs.length ? '10' : '0') + 'px">' + '<h3>طلبات محتاجة موافقتك</h3>' + '<span class="chip">' + reqs.length + '</span>' + '</div>' + (reqs.length ? reqs.map(function (r) {
@@ -1596,7 +1596,7 @@ function viewMe() {
   }).join('') : '<div class="tiny muted">مفيش طلبات دلوقتي.</div>') + '</div>';
   var work = workItems().map(function (w) {
     var st = (d.approvals || {})[w.id];
-    var who = member(w.approver).name;
+    var who = approverOf(w) ? member(approverOf(w)).name : 'الأدمن';
     var btn,
       cls,
       sub = '+' + w.points + ' نقطة';
