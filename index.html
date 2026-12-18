@@ -347,6 +347,10 @@ var DEFAULT_SETTINGS = {
   }],
   monthlyTarget: 3000,
   prize: 200,
+  worshipTarget: 2000,
+  worshipPrize: 100,
+  workTarget: 1000,
+  workPrize: 150,
   goalSeeded: false,
   currency: 'جنيه'
 };
@@ -924,27 +928,57 @@ function pEnd(pid) {
   var d = pid === 'fajr' ? numOr(s.fajrEnd, DEFAULT_SETTINGS.fajrEnd) : numOr(s.prayerEnd, DEFAULT_SETTINGS.prayerEnd);
   return isFinite(d) ? d : 0;
 }
-function dayPoints(mid, key) {
+/* النقط بتتقسم مجموعتين: العبادات (صلوات + قرآن + صدقة) وشغل البيت (البنود + مساعدة ماما) */
+function splitPoints(mid, key) {
   var d = (db.logs[mid] || {})[key];
-  if (!d) return 0;
+  var out = {
+    worship: 0,
+    work: 0
+  };
+  if (!d) return out;
   var s = db.settings;
-  var p = 0;
+  var w = 0,
+    k = 0;
   activePrayers().forEach(function (pr) {
     var v = d.prayers && d.prayers[pr.id];
-    if (v === 'start') p += Number(pStart(pr.id)) || 0;else if (v === 'end') p += Number(pEnd(pr.id)) || 0;
+    if (v === 'start') w += Number(pStart(pr.id)) || 0;else if (v === 'end') w += Number(pEnd(pr.id)) || 0;
   });
-  p += Math.min((Number(d.quran) || 0) * (Number(s.quranPerPage) || 0), Number(s.quranMax) || 0);
-  p += (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0);
+  w += Math.min((Number(d.quran) || 0) * (Number(s.quranPerPage) || 0), Number(s.quranMax) || 0);
+  w += (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0);
   var choreState = function choreState(cid) {
     return d.approvals && d.approvals[cid] || (d.chores && d.chores[cid] ? 'approved' : null);
   };
   (s.chores || []).forEach(function (c) {
-    if (choreState(c.id) === 'approved') p += Number(c.points) || 0;
+    if (choreState(c.id) === 'approved') k += Number(c.points) || 0;
   });
   (s.approvals || []).forEach(function (a) {
-    if (d.approvals && d.approvals[a.id] === 'approved') p += Number(a.points) || 0;
+    if (d.approvals && d.approvals[a.id] === 'approved') k += Number(a.points) || 0;
   });
-  return Math.round(p);
+  out.worship = Math.round(w);
+  out.work = Math.round(k);
+  return out;
+}
+function dayPoints(mid, key) {
+  var sp = splitPoints(mid, key);
+  return sp.worship + sp.work;
+}
+function monthSplit(mid) {
+  var mk = monthKey();
+  var logs = db.logs[mid] || {};
+  var out = {
+    worship: 0,
+    work: 0
+  };
+  Object.keys(logs).forEach(function (k) {
+    if (k.indexOf(mk) !== 0) return;
+    var sp = splitPoints(mid, k);
+    out.worship += sp.worship;
+    out.work += sp.work;
+  });
+  return out;
+}
+function splitToday(mid) {
+  return splitPoints(mid, dayKey());
 }
 function monthPoints(mid) {
   var mk = monthKey();
@@ -1602,6 +1636,18 @@ function tapWork(id) {
 function toggleChore(cid) {
   tapWork(cid);
 }
+function goalRow(title, val, target, prize, cur) {
+  var pct = target > 0 ? Math.min(100, Math.round(val / target * 100)) : 0;
+  return '<div style="margin-top:12px">' + '<div class="between" style="font-weight:800;font-size:14px"><span>' + title + '</span><span>' + (target > 0 ? val + ' / ' + target : val) + '</span></div>' + (target > 0 ? '<div style="height:9px;border-radius:99px;background:#EDE7DE;margin-top:8px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#5296CC,#2E6FA8);border-radius:99px"></div></div>' : '') + '<div class="tiny muted" style="margin-top:5px">' + (prize > 0 ? 'الجائزة: ' + prize + ' ' + (cur || 'جنيه') : 'مفيش مكافأة محددة') + (target > 0 && val >= target ? ' ✓ وصلت الهدف' : '') + '</div>' + '</div>';
+}
+function goalBlock(title, val, target, prize) {
+  var cur = (db.settings && db.settings.currency) || 'جنيه';
+  if (!target && !prize) return '';
+  var pct = target > 0 ? Math.min(100, Math.round(val / target * 100)) : 0;
+  var left = target > 0 ? Math.max(0, target - val) : 0;
+  var done = target > 0 && val >= target;
+  return '<div style="margin-top:10px;background:rgba(255,255,255,.22);border-radius:12px;padding:10px 12px">' + '<div class="between" style="font-weight:800;font-size:14px"><span>' + title + '</span><span>' + (target > 0 ? val + ' / ' + target : val + ' نقطة') + '</span></div>' + (target > 0 ? '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.4);margin-top:8px;overflow:hidden">' + '<div style="height:100%;width:' + pct + '%;background:#fff;border-radius:99px"></div>' + '</div>' + '<div style="font-weight:800;margin-top:6px;font-size:13.5px">' + (done ? 'وصلت الهدف ✓' : 'فاضل ' + left + ' نقطة') + '</div>' : '') + (prize > 0 ? '<div style="font-weight:800;margin-top:3px;font-size:13.5px">الجائزة: ' + prize + ' ' + cur + (done ? ' ✓ مبروك، خدها' : ' لما توصل الهدف') + '</div>' : '') + '</div>';
+}
 function viewMe() {
   var m = member(session);
   var key = dayKey();
@@ -1621,12 +1667,13 @@ function viewMe() {
   var held = heldItems.reduce(function (t, a) {
     return t + (Number(a.points) || 0);
   }, 0);
+  var ms = monthSplit(session);
+  var goalWTarget = Number(s.worshipTarget) || 0;
+  var goalWPrize = Number(s.worshipPrize) || 0;
+  var goalKTarget = Number(s.workTarget) || 0;
+  var goalKPrize = Number(s.workPrize) || 0;
   var goalTarget = Number(s.monthlyTarget) || 0;
-  var goalPrize = Number(s.prize) || 0;
   var monthNum = Number(month) || 0;
-  var goalPct = goalTarget > 0 ? Math.min(100, Math.round(monthNum / goalTarget * 100)) : 0;
-  var goalLeft = goalTarget > 0 ? Math.max(0, goalTarget - monthNum) : 0;
-  var goalDone = goalTarget > 0 && monthNum >= goalTarget;
   var quranPts = Math.min((Number(d.quran) || 0) * (Number(s.quranPerPage) || 0), Number(s.quranMax) || 0);
   var quranMaxPages = Math.ceil((Number(s.quranMax) || 0) / (Number(s.quranPerPage) || 1));
   var myApprovals = isAdmin() ? approvalItems() : [];
@@ -1658,20 +1705,19 @@ function viewMe() {
     return '<div class="item between">' + '<div><div class="name">' + w.name + '</div><div class="sub">' + sub + '</div></div>' + '<button class="checkbtn ' + cls + '" onclick="toggleChore(\'' + w.id + '\')">' + btn + '</button>' + '</div>';
   }).join('');
   h('<div class="screen">' + '<div class="top">' + '<div class="who">' + ava(m) + '<div><h2>' + m.name + '</h2><div class="tiny muted">' + prettyDate() + '</div></div></div>' + '<button class="iconbtn" title="خروج" onclick="logout()">' + IC.out + '</button>' + '</div>' + /* شريط ثابت تحت الاسم: مجموع النهاردة ومجموع الشهر، بيفضل متعلق وهو بينزل */
-  '<div class="stickybar">' + '<div class="sbi"><span class="sbl">النهاردة</span><b style="color:' + m.tone + '">' + today + '</b></div>' + '<div class="sbi"><span class="sbl">الشهر</span><b>' + month + '</b></div>' + '</div>' + installCard() + hintCard() + '<div class="card" style="display:flex;gap:11px;align-items:center;background:#FFFDF8">' + '<div class="ava" style="background:#FFF1D6;color:#C9962B;width:40px;height:40px;border-radius:13px">' + IC.list + '</div>' + '<div><div style="font-weight:800">بنود النهاردة</div>' + '<div class="tiny muted">سجّل اللي عملته، والمجموع هيظهرلك تحت في الآخر.</div></div>' + '</div>' + reqCard + '<div class="row" style="margin:14px 0 10px"><h3>الصلوات</h3>' + (s.fajrCounts ? '' : '<span class="chip t" style="font-size:12px;padding:4px 10px">من غير الفجر</span>') + '</div>' + '<div class="list">' + prayers + '</div>' + '<h3 style="margin:18px 0 10px">القرآن</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صفحات النهاردة</div>' + '<div class="sub">الصفحة = ' + s.quranPerPage + ' نقطة · أقصى ' + s.quranMax + ' نقطة في اليوم (' + quranMaxPages + ' صفحة)</div></div>' + '<div class="pts">+' + quranPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpQuran(-1)">−</button>' + '<div class="val">' + (d.quran || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpQuran(1)">+</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">الصدقة</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صدقة النهاردة</div>' + '<div class="sub">الجنيه = ' + s.sadaqaPerPound + ' نقطة</div></div>' + '<div class="pts">+' + (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0) + '</div></div>' + '<div class="step">' + '<button onclick="bumpSadaqa(-1)">−</button>' + '<div class="val">' + (d.sadaqa || 0) + '<small>جنيه</small></div>' + '<button onclick="bumpSadaqa(1)">+</button>' + '<button onclick="bumpSadaqa(5)" style="width:auto;padding:0 14px;font-size:16px">+5</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">شغل البيت</h3>' + '<div class="list">' + work + '</div>' + '<div style="margin-top:20px">' + (revealTotal ? '<div class="hero">' + '<div class="between" style="align-items:flex-start">' + '<div><div class="lbl">مجموع النهاردة</div><div class="num">' + today + '</div></div>' + '<div class="pill">الشهر: ' + month + '</div>' + '</div>' + (goalTarget > 0 ? '<div style="margin-top:12px;background:rgba(255,255,255,.22);border-radius:12px;padding:10px 12px">' + '<div class="between" style="font-weight:800;font-size:14px"><span>الهدف الشهري: ' + goalTarget + ' نقطة</span><span>' + monthNum + ' / ' + goalTarget + '</span></div>' + '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.4);margin-top:8px;overflow:hidden">' + '<div style="height:100%;width:' + goalPct + '%;background:#fff;border-radius:99px"></div>' + '</div>' + '<div style="font-weight:800;margin-top:8px;font-size:14px">' + (goalDone ? 'وصلت الهدف ✓' : 'فاضل ' + goalLeft + ' نقطة على الهدف') + '</div>' + (goalPrize > 0 ? '<div style="font-weight:800;margin-top:4px;font-size:14px">الجائزة: ' + goalPrize + ' ' + s.currency + (goalDone ? ' ✓ مبروك، خدها' : ' لما توصل الهدف') + '</div>' : '') + '</div>' : '') + '<div style="font-weight:800;margin-top:6px;font-size:13.5px;background:rgba(255,255,255,.22);border-radius:10px;padding:7px 9px">بونص: صلّيت الخمس صلوات في أول وقتها؟ ليك 200 ' + (s.currency || 'جنيه') + ' من التطبيق</div>' + (held > 0 ? '<div class="tiny" style="margin-top:12px;background:rgba(255,255,255,.22);border-radius:12px;padding:9px 11px;font-weight:700">مستني موافقة: +' + held + ' (مش محسوبة في المجموع)</div>' : '') + '</div>' + '<button class="btn plain" style="margin-top:2px" onclick="hideTotal()">اقفل المجموع</button>' : '<button class="btn" onclick="showTotal()">خلصت، اعرض مجموع النهاردة</button>') + '</div>' + '<div style="height:8px"></div>' + navBar('me') + '</div>');
+  '<div class="stickybar">' + '<div class="sbi"><span class="sbl">النهاردة</span><b style="color:' + m.tone + '">' + today + '</b></div>' + '<div class="sbi"><span class="sbl">الشهر</span><b>' + month + '</b></div>' + '</div>' + installCard() + hintCard() + '<div class="card" style="display:flex;gap:11px;align-items:center;background:#FFFDF8">' + '<div class="ava" style="background:#FFF1D6;color:#C9962B;width:40px;height:40px;border-radius:13px">' + IC.list + '</div>' + '<div><div style="font-weight:800">بنود النهاردة</div>' + '<div class="tiny muted">سجّل اللي عملته، والمجموع هيظهرلك تحت في الآخر.</div></div>' + '</div>' + reqCard + '<div class="row" style="margin:14px 0 10px"><h3>الصلوات</h3>' + (s.fajrCounts ? '' : '<span class="chip t" style="font-size:12px;padding:4px 10px">من غير الفجر</span>') + '</div>' + '<div class="list">' + prayers + '</div>' + '<h3 style="margin:18px 0 10px">القرآن</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صفحات النهاردة</div>' + '<div class="sub">الصفحة = ' + s.quranPerPage + ' نقطة · أقصى ' + s.quranMax + ' نقطة في اليوم (' + quranMaxPages + ' صفحة)</div></div>' + '<div class="pts">+' + quranPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpQuran(-1)">−</button>' + '<div class="val">' + (d.quran || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpQuran(1)">+</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">الصدقة</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صدقة النهاردة</div>' + '<div class="sub">الجنيه = ' + s.sadaqaPerPound + ' نقطة</div></div>' + '<div class="pts">+' + (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0) + '</div></div>' + '<div class="step">' + '<button onclick="bumpSadaqa(-1)">−</button>' + '<div class="val">' + (d.sadaqa || 0) + '<small>جنيه</small></div>' + '<button onclick="bumpSadaqa(1)">+</button>' + '<button onclick="bumpSadaqa(5)" style="width:auto;padding:0 14px;font-size:16px">+5</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">شغل البيت</h3>' + '<div class="list">' + work + '</div>' + '<div style="margin-top:20px">' + (revealTotal ? '<div class="hero">' + '<div class="between" style="align-items:flex-start">' + '<div><div class="lbl">مجموع النهاردة</div><div class="num">' + today + '</div></div>' + '<div class="pill">الشهر: ' + month + '</div>' + '</div>' + goalBlock('العبادات', ms.worship, goalWTarget, goalWPrize) + goalBlock('شغل البيت', ms.work, goalKTarget, goalKPrize) + '<div style="font-weight:800;margin-top:6px;font-size:13.5px;background:rgba(255,255,255,.22);border-radius:10px;padding:7px 9px">بونص: صلّيت الخمس صلوات في أول وقتها؟ ليك 200 ' + (s.currency || 'جنيه') + ' من التطبيق</div>' + (held > 0 ? '<div class="tiny" style="margin-top:12px;background:rgba(255,255,255,.22);border-radius:12px;padding:9px 11px;font-weight:700">مستني موافقة: +' + held + ' (مش محسوبة في المجموع)</div>' : '') + '</div>' + '<button class="btn plain" style="margin-top:2px" onclick="hideTotal()">اقفل المجموع</button>' : '<button class="btn" onclick="showTotal()">خلصت، اعرض مجموع النهاردة</button>') + '</div>' + '<div style="height:8px"></div>' + navBar('me') + '</div>');
 }
 
 /* ====================== شاشة العيلة ====================== */
 function viewFamily() {
   var rows = ranking();
-  var mk = monthKey();
-  var target = Number(db.settings.monthlyTarget) || 0;
-  var prize = Number(db.settings.prize) || 0;
-  var leader = rows.length ? rows[0].month : 0;
-  var pct = target > 0 ? Math.min(100, Math.round(leader / target * 100)) : 0;
+  var s = db.settings;
+  var leaderId = rows.length ? rows[0].m.id : session;
+  var ms = monthSplit(leaderId);
+  var leaderName = rows.length ? rows[0].m.name : '';
   h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#FFF1D6;color:#C9962B">' + IC.medal + '</div>' + '<div><h2>العيلة</h2><div class="tiny muted">شهر ' + AR_MONTHS[new Date().getMonth()] + '</div></div></div></div>' + '<div class="tbl">' + '<div class="tr head"><div></div><div>الاسم</div><div class="c">النهاردة</div><div class="c">الشهر</div></div>' + rows.map(function (r) {
     return '<div class="tr ' + (r.m.id === session ? 'me' : '') + '">' + '<div class="rank g' + r.rank + '">' + r.rank + '</div>' + '<div class="row">' + ava(r.m, 'sm') + '<div style="font-weight:800">' + r.m.name + '</div></div>' + '<div class="c">' + r.today + '</div>' + '<div class="c m">' + r.month + '</div>' + '</div>';
-  }).join('') + '</div>' + '<div class="card" style="margin-top:14px">' + '<div class="between"><h3>الهدف الشهري</h3>' + (isAdmin() ? '<button class="chip" onclick="go(\'settings\')">' + (target > 0 ? target + ' نقطة' : 'مش محدد، حدده') + '</button>' : '<span class="chip">' + (target > 0 ? target + ' نقطة' : 'مش محدد') + '</span>') + '</div>' + (target > 0 ? '<div class="prog"><i style="width:' + pct + '%"></i></div>' + '<div class="tiny muted" style="margin-top:6px">أعلى مجموع: ' + leader + ' من ' + target + ' (' + pct + '%)</div>' : '<div class="tiny muted" style="margin-top:6px">لسه محددناش الهدف ولا الجايزة. تحب نحددهم؟ من الإعدادات.</div>') + '<div class="between" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">' + '<div class="small muted">الجايزة</div>' + '<div style="font-weight:800">' + (prize > 0 ? prize + ' ' + db.settings.currency : 'مش محددة') + '</div>' + '</div>' + '</div>' + '<div class="row" style="justify-content:center;gap:8px;margin:16px 0 0">' + '<span class="chip t">فاضل ' + daysLeft() + ' يوم على آخر الشهر</span>' + '</div>' + '<p class="tiny muted center" style="margin:10px 4px 0">نقط اليوم بتبدأ من الصفر كل يوم، والمجموع الشهري بيتراكم.</p>' + '<div style="height:8px"></div>' + navBar('family') + '</div>');
+  }).join('') + '</div>' + '<div class="card" style="margin-top:14px">' + '<div class="between"><h3>الأهداف الشهرية</h3><span class="tiny muted">أعلى واحد: ' + leaderName + '</span></div>' + goalRow('العبادات', ms.worship, Number(s.worshipTarget) || 0, Number(s.worshipPrize) || 0, s.currency) + goalRow('شغل البيت', ms.work, Number(s.workTarget) || 0, Number(s.workPrize) || 0, s.currency) + '</div>' + '<p class="tiny muted center" style="margin:10px 4px 0">نقط اليوم بتبدأ من الصفر كل يوم، والمجموع الشهري بيتراكم.</p>' + '<div style="height:8px"></div>' + navBar('family') + '</div>');
 }
 
 /* ====================== الإعدادات ====================== */
@@ -1737,7 +1783,7 @@ function numField(label, path, val, hint) {
 }
 function viewSettings() {
   var s = db.settings;
-  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#EFE7DE;color:#8C8178">' + IC.gear + '</div>' + '<div><h2>الإعدادات</h2><div class="tiny muted">كل حاجة قابلة للتغيير</div></div></div></div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">الهدف والجايزة</h3>' + numField('الهدف الشهري (نقطة)', 'monthlyTarget', s.monthlyTarget, 'سيبه صفر لو لسه مش محدد.') + numField('الجايزة (' + s.currency + ')', 'prize', s.prize, 'المبلغ اللي ياخده اللي يوصل للهدف.') + '<div class="field"><label class="f">اسم العملة</label>' + '<input type="text" value="' + s.currency + '" oninput="setSetting(\'currency\', this.value, false)"></div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">الصلوات</h3>' + '<div class="between" style="padding:10px 0">' + '<div><div style="font-weight:800">الفجر من ضمن الخمس صلوات</div>' + '<div class="tiny muted">' + (s.fajrCounts ? 'داخل ومحسوب' : 'مش محسوب') + '</div></div>' + '<button class="checkbtn ' + (s.fajrCounts ? 'on' : '') + '" onclick="toggleFajr()" style="min-width:84px">' + (s.fajrCounts ? 'مفعّل' : 'مقفول') + '</button>' + '</div>' + numField('نقط الفجر — أول الوقت', 'fajrStart', s.fajrStart, 'الفجر نقطته ضعف باقي الصلوات.') + numField('نقط الفجر — قبل الشروق', 'fajrEnd', s.fajrEnd) + numField('نقط أول الوقت (باقي الصلوات)', 'prayerStart', s.prayerStart) + numField('نقط آخر الوقت (باقي الصلوات)', 'prayerEnd', s.prayerEnd) + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">القرآن والصدقة</h3>' + numField('نقط الصفحة', 'quranPerPage', s.quranPerPage) + numField('أقصى نقط قرآن في اليوم', 'quranMax', s.quranMax) + numField('نقط الجنيه في الصدقة', 'sadaqaPerPound', s.sadaqaPerPound) + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">شغل البيت</h3>' + (s.chores || []).map(function (c, i) {
+  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#EFE7DE;color:#8C8178">' + IC.gear + '</div>' + '<div><h2>الإعدادات</h2><div class="tiny muted">كل حاجة قابلة للتغيير</div></div></div></div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">الهدف والجايزة</h3>' + '<div style="font-weight:800;margin:2px 0 8px">العبادات <span class="tiny muted">(الصلوات + القرآن + الصدقة)</span></div>' + numField('هدف العبادات الشهري (نقطة)', 'worshipTarget', s.worshipTarget, 'سيبه صفر لو لسه مش محدد.') + numField('مكافأة العبادات (' + s.currency + ')', 'worshipPrize', s.worshipPrize) + '<div style="font-weight:800;margin:14px 0 8px">شغل البيت <span class="tiny muted">(البنود + مساعدة ماما)</span></div>' + numField('هدف شغل البيت الشهري (نقطة)', 'workTarget', s.workTarget, 'سيبه صفر لو لسه مش محدد.') + numField('مكافأة شغل البيت (' + s.currency + ')', 'workPrize', s.workPrize) + '<div class="field"><label class="f">اسم العملة</label>' + '<input type="text" value="' + s.currency + '" oninput="setSetting(\'currency\', this.value, false)"></div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">الصلوات</h3>' + '<div class="between" style="padding:10px 0">' + '<div><div style="font-weight:800">الفجر من ضمن الخمس صلوات</div>' + '<div class="tiny muted">' + (s.fajrCounts ? 'داخل ومحسوب' : 'مش محسوب') + '</div></div>' + '<button class="checkbtn ' + (s.fajrCounts ? 'on' : '') + '" onclick="toggleFajr()" style="min-width:84px">' + (s.fajrCounts ? 'مفعّل' : 'مقفول') + '</button>' + '</div>' + numField('نقط الفجر — أول الوقت', 'fajrStart', s.fajrStart, 'الفجر نقطته ضعف باقي الصلوات.') + numField('نقط الفجر — قبل الشروق', 'fajrEnd', s.fajrEnd) + numField('نقط أول الوقت (باقي الصلوات)', 'prayerStart', s.prayerStart) + numField('نقط آخر الوقت (باقي الصلوات)', 'prayerEnd', s.prayerEnd) + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">القرآن والصدقة</h3>' + numField('نقط الصفحة', 'quranPerPage', s.quranPerPage) + numField('أقصى نقط قرآن في اليوم', 'quranMax', s.quranMax) + numField('نقط الجنيه في الصدقة', 'sadaqaPerPound', s.sadaqaPerPound) + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">شغل البيت</h3>' + (s.chores || []).map(function (c, i) {
     return numField(c.name, 'chores.' + i + '.points', c.points);
   }).join('') + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">بنود محتاجة موافقة</h3>' + (s.approvals || []).map(function (a, i) {
     return numField('نقط ' + a.name, 'approvals.' + i + '.points', a.points) + '<div class="field"><label class="f">مين اللي يوافق على ' + a.name + '</label>' + '<select class="sel" onchange="setSetting(\'approvals.' + i + '.approver\', this.value, false)">' + MEMBERS.map(function (m) {
