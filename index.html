@@ -258,7 +258,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'familyScore.v1';
-var APP_VERSION = 'v19';
+var APP_VERSION = 'v20';
 var OWNER_ID = 'mohamed'; /* الإعدادات بتظهر لمحمد بس */
 /* الأدمن: محمد وإيمو — الاتنين عندهم الإعدادات وشاشة المتابعة */
 var ADMIN_IDS = ['mohamed', 'emo'];
@@ -1312,6 +1312,119 @@ function viewJoin() {
   }).join('');
   h('<div class="screen">' + head + '<div class="card" style="background:#F3F7FC;border:1px solid #DCE6F1"><div style="font-weight:800">إيميلك لسه مش مربوط بعضو</div><div class="tiny muted" style="margin-top:6px">اختار مين إنت، والطلب هيروح للمسؤول يوافق عليه.</div></div>' + '<div class="stack">' + rows + '</div>' + '<button class="btn plain" style="margin:6px 0 18px" onclick="logout()">تسجيل الخروج</button></div>');
 }
+/* ===== تنبيه الطلبات الجديدة: صوت جوه التطبيق + إشعار متصفح لو مسموح ===== */
+var notifyState = {
+  count: null,
+  audio: null,
+  unlocked: false
+};
+function audioCtx() {
+  if (notifyState.audio) return notifyState.audio;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    notifyState.audio = new AC();
+  } catch (e) {
+    notifyState.audio = null;
+  }
+  return notifyState.audio;
+}
+function unlockAudio() {
+  var ac = audioCtx();
+  try {
+    if (ac && ac.state === 'suspended') ac.resume();
+    notifyState.unlocked = true;
+  } catch (e) {}
+}
+function beep() {
+  var ac = audioCtx();
+  if (!ac) return false;
+  try {
+    if (ac.state === 'suspended') ac.resume();
+    var t0 = ac.currentTime;
+    [880, 1180].forEach(function (f, i) {
+      var o = ac.createOscillator();
+      var g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      o.connect(g);
+      g.connect(ac.destination);
+      var start = t0 + i * 0.22;
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+      o.start(start);
+      o.stop(start + 0.22);
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+function notifySupported() {
+  return typeof window.Notification !== 'undefined';
+}
+function notifyPermission() {
+  try {
+    return notifySupported() ? Notification.permission : 'unsupported';
+  } catch (e) {
+    return 'unsupported';
+  }
+}
+function askNotify() {
+  if (!notifySupported() || typeof Notification.requestPermission !== 'function') {
+    toast('المتصفح ده مش بيدعم الإشعارات — الصوت شغال');
+    return;
+  }
+  try {
+    Notification.requestPermission().then(function (p) {
+      toast(p === 'granted' ? 'التنبيهات شغالة ✓' : 'المتصفح رفض الإشعارات — الصوت شغال');
+      render();
+    }).catch(function () {
+      toast('مش عارفين نطلب إذن الإشعارات');
+    });
+  } catch (e) {
+    toast('مش عارفين نطلب إذن الإشعارات');
+  }
+}
+function totalPending() {
+  if (!session || !isAdmin()) return 0;
+  return pendingJoins().length + pendingRequests().length;
+}
+function notifyNewRequests(diff) {
+  try {
+    if (notifyPermission() !== 'granted') return;
+    var n = new Notification('عيلة سعيدة', {
+      body: diff === 1 ? 'فيه طلب جديد مستني موافقتك' : 'فيه ' + diff + ' طلبات جديدة مستنية موافقتك',
+      icon: 'icon-192.png',
+      tag: 'family-requests'
+    });
+    n.onclick = function () {
+      try {
+        window.focus();
+        n.close();
+      } catch (e) {}
+    };
+  } catch (e) {}
+}
+function checkNewRequests() {
+  var n = totalPending();
+  if (notifyState.count === null) {
+    notifyState.count = n;
+    return;
+  }
+  if (n > notifyState.count) {
+    beep();
+    notifyNewRequests(n - notifyState.count);
+  }
+  notifyState.count = n;
+}
+function testNotify() {
+  unlockAudio();
+  var ok = beep();
+  if (notifyPermission() === 'granted') notifyNewRequests(1);
+  toast(ok ? 'الصوت اشتغل — والإشعار لو المتصفح مسموح' : 'الصوت مش شغال على المتصفح ده');
+}
 function viewRequests() {
   if (!isAdmin()) {
     view = {
@@ -1630,7 +1743,7 @@ function viewSettings() {
     return numField('نقط ' + a.name, 'approvals.' + i + '.points', a.points) + '<div class="field"><label class="f">مين اللي يوافق على ' + a.name + '</label>' + '<select class="sel" onchange="setSetting(\'approvals.' + i + '.approver\', this.value, false)">' + MEMBERS.map(function (m) {
       return '<option value="' + m.id + '"' + (m.id === a.approver ? ' selected' : '') + '>' + m.name + '</option>';
     }).join('') + '</select></div>';
-  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">حسابك</h3>' + '<div class="between" style="padding:8px 0"><div><div style="font-weight:800">' + member(session).name + '</div><div class="tiny muted">' + (currentEmail() || 'مفيش إيميل') + '</div></div><span class="chip">' + (isAdmin() ? 'مسؤول' : 'عضو') + '</span></div>' + '<div class="tiny muted" style="margin-top:6px">الدخول بجوجل بس — مفيش يوزر ولا باسورد. لو عايز تدخل بحساب تاني، اخرج وادخل بالإيميل التاني.</div>' + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات بتتزامن مع سيرفر العيلة · ' + APP_VERSION + '</p>' + navBar('settings') + '</div>');
+  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">تنبيه الطلبات</h3>' + '<div class="tiny muted">لما حد يبعت طلب تسجيل أو طلب بند، التطبيق بيصوّت وهو مفتوح. لو سمحت للإشعارات، هيظهر إشعار كمان على الموبايل.</div>' + '<div class="between" style="margin-top:10px;padding:8px 0"><span style="font-weight:800">الإشعارات</span><span class="chip">' + (notifyPermission() === 'granted' ? 'شغالة ✓' : notifyPermission() === 'denied' ? 'مرفوضة' : notifyPermission() === 'unsupported' ? 'مش مدعومة' : 'مسموح؟') + '</span></div>' + '<div class="row" style="gap:8px;margin-top:6px">' + '<button class="btn sm" style="flex:1" onclick="askNotify()">تشغيل الإشعارات</button>' + '<button class="btn sm ghost" style="flex:1" onclick="testNotify()">جرّب التنبيه</button>' + '</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">حسابك</h3>' + '<div class="between" style="padding:8px 0"><div><div style="font-weight:800">' + member(session).name + '</div><div class="tiny muted">' + (currentEmail() || 'مفيش إيميل') + '</div></div><span class="chip">' + (isAdmin() ? 'مسؤول' : 'عضو') + '</span></div>' + '<div class="tiny muted" style="margin-top:6px">الدخول بجوجل بس — مفيش يوزر ولا باسورد. لو عايز تدخل بحساب تاني، اخرج وادخل بالإيميل التاني.</div>' + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات بتتزامن مع سيرفر العيلة · ' + APP_VERSION + '</p>' + navBar('settings') + '</div>');
 }
 
 /* ====================== التشغيل ====================== */
@@ -1765,14 +1878,22 @@ function render() {
     } catch (e2) {}
   }
   syncNotice();
+  try {
+    checkNewRequests();
+  } catch (e) {}
 }
 db = loadDb();
 localCache(); /* عشان الترقية لمرة واحدة تتحفظ على الجهاز فوراً */
 render();
 cloudInit();
 
+/* أول لمسة بتفتح الصوت (شرط المتصفحات) */
+try {
+  document.addEventListener('click', unlockAudio, true);
+  document.addEventListener('touchstart', unlockAudio, true);
+} catch (e) {}
 /* ====================== حماية كل زرار من السكوت ====================== */
-var GUARDED = ['bumpQuran', 'bumpSadaqa', 'decideApproval', 'doLogin', 'doReset', 'doSignup', 'enterAs', 'go', 'hideTotal', 'logout', 'pickMember', 'requestApproval', 'saveMyPassword', 'setPrayer', 'setSetting', 'showTotal', 'startGate', 'toggleChore', 'toggleFajr'];
+var GUARDED = ['askNotify', 'testNotify', 'bumpQuran', 'bumpSadaqa', 'decideApproval', 'doLogin', 'doReset', 'doSignup', 'enterAs', 'go', 'hideTotal', 'logout', 'pickMember', 'requestApproval', 'saveMyPassword', 'setPrayer', 'setSetting', 'showTotal', 'startGate', 'toggleChore', 'toggleFajr'];
 (function () {
   for (var i = 0; i < GUARDED.length; i++) {
     (function (k) {
