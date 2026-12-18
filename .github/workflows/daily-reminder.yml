@@ -5,6 +5,11 @@ on:
     - cron: '0 17 * * *'   # 20:00 Cairo in summer (UTC+3)
     - cron: '0 18 * * *'   # 20:00 Cairo in winter (UTC+2)
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'send now even if Cairo time is not 20:00'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,4 +29,5 @@ jobs:
         working-directory: scripts
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE: ${{ inputs.force && '1' || '' }}
         run: node remind.mjs
