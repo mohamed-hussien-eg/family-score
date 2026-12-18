@@ -258,7 +258,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'familyScore.v1';
-var APP_VERSION = 'v24';
+var APP_VERSION = 'v25';
 var OWNER_ID = 'mohamed'; /* الإعدادات بتظهر لمحمد بس */
 /* الأدمن: محمد وإيمو — الاتنين عندهم الإعدادات وشاشة المتابعة */
 var ADMIN_IDS = ['mohamed', 'emo'];
@@ -654,6 +654,13 @@ function migrate(d) {
     s.target3000 = true;
   }
   s.currency = s.currency || D.currency;
+  if (Number(s.settingsRev || 0) < 3) {
+    s.worshipPrize = 100;
+    s.worshipTarget = 3300;
+    s.workPrize = 150;
+    s.workTarget = 100;
+    s.settingsRev = 3;
+  }
   if (typeof s.fajrCounts !== 'boolean') s.fajrCounts = D.fajrCounts;
   if (!Array.isArray(s.chores) || !s.chores.length) s.chores = copy(D.chores);
   s.chores = s.chores.filter(function (c) {
