@@ -1340,6 +1340,58 @@ function viewRequests() {
   }).join('') + '</div>' : '';
   h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.list + '</div><div><h2>متابعة</h2><div class="tiny muted">طلبات التسجيل وطلبات البنود</div></div></div></div>' + (joins.length ? '<div class="card"><div class="between" style="margin-bottom:4px"><h3>طلبات التسجيل</h3><span class="chip">' + joins.length + '</span></div>' + joinHtml + '</div>' : '') + '<h3 style="margin:6px 4px 10px">طلبات مستنية موافقتك</h3>' + groupsHtml + mineHtml + navBar('requests') + '</div>');
 }
+function startGate() {
+  if (session) {
+    view = {
+      name: 'me'
+    };
+    render();
+    return;
+  }
+  if (cloud.user) {
+    onSignedIn(cloud.user);
+    return;
+  }
+  authGate(true, '');
+}
+/* الشاشات القديمة (يوزر/باسورد) اتشالت — الدخول بجوجل بس */
+function viewGate() {
+  startGate();
+}
+function viewAccounts() {
+  startGate();
+}
+function viewReset() {
+  startGate();
+}
+function doLogin() {
+  startGate();
+}
+function doReset() {
+  startGate();
+}
+function enterAs() {
+  startGate();
+}
+function viewSignup() {
+  startGate();
+}
+function pickMember() {
+  startGate();
+}
+function doSignup() {
+  startGate();
+}
+function accountList() {
+  var out = [];
+  var map = db.emails || {};
+  MEMBERS.forEach(function (m) {
+    Object.keys(map).forEach(function (k) {
+      if (map[k] === m.id) out.push(k);
+    });
+  });
+  return out;
+}
 function setPrayer(pid, kind) {
   var d = getDay(session, dayKey());
   if (!d.prayers || typeof d.prayers !== 'object') d.prayers = {};
