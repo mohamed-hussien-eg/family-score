@@ -150,6 +150,7 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 .nav button b{display:block;width:22px;height:22px}
 .nav button svg{width:22px;height:22px;display:block}
 .iconbtn svg{width:21px;height:21px}
+.navdot{display:inline-block;min-width:17px;height:17px;line-height:17px;border-radius:99px;background:#D9534F;color:#fff;font-size:11px;font-weight:800;margin-right:4px;padding:0 4px}
 .nav button.on{color:var(--coral);background:var(--coral-s)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--gold-s);color:#8A5E10;border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:800;border:0;font-family:inherit;cursor:pointer}
 .chip.t{background:var(--teal-s);color:#17766A}
@@ -259,6 +260,13 @@ if (window.addEventListener) {
 var STORE_KEY = 'familyScore.v1';
 var APP_VERSION = 'v16';
 var OWNER_ID = 'mohamed'; /* الإعدادات بتظهر لمحمد بس */
+/* الأدمن: محمد وإيمو — الاتنين عندهم الإعدادات وشاشة المتابعة */
+var ADMIN_IDS = ['mohamed', 'emo'];
+/* الإيميلات اللي بتتربط بالحساب من غير طلب: الأدمن بس، والباقي بيبعت طلب انضمام */
+var SEED_EMAILS = {
+  'mhtcivil7@gmail.com': 'mohamed',
+  'phemaneltayar1@gmail.com': 'emo'
+};
 
 var MEMBERS = [{
   id: 'mohamed',
@@ -356,6 +364,8 @@ function freshDb() {
     version: 1,
     accounts: {},
     settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    emails: {},
+    requests: [],
     logs: {}
   };
 }
@@ -430,7 +440,12 @@ function cloudPush() {
         updatedAt: stamp
       });
     }
-    batch.set(cloud.root, { data: db.settings, updatedAt: stamp }, { merge: true });
+    batch.set(cloud.root, {
+      data: db.settings,
+      emails: db.emails || {},
+      requests: db.requests || [],
+      updatedAt: stamp
+    }, { merge: true });
     batch.commit().catch(function () {});
   } catch (e) {}
 }
@@ -517,11 +532,21 @@ function cloudStartListeners() {
       });
       cloud.root.onSnapshot(function (snap) {
         var v = (snap && snap.exists) ? (snap.data() || {}) : {};
+        var changed = false;
         if (v && v.data) {
           db.settings = Object.assign({}, DEFAULT_SETTINGS, v.data);
           migrate(db);
-          cloudMaybeRender();
+          changed = true;
         }
+        if (v && v.emails) {
+          db.emails = v.emails;
+          changed = true;
+        }
+        if (v && v.requests) {
+          db.requests = v.requests;
+          changed = true;
+        }
+        if (changed) cloudMaybeRender();
       }, function () {});
       syncNotice();
 }
@@ -546,6 +571,7 @@ function cloudInit() {
         cloud.listeners = false;
       }
       authGate(false);
+      onSignedIn(u);
       if (!cloud.listeners) {
         cloud.listeners = true;
         cloudStartListeners();
@@ -563,6 +589,8 @@ function numOr(v, dflt) {
 }
 /* أي بيانات قديمة أو ناقصة تتظبط هنا، عشان مفيش إعداد مفقود يكسر شاشة */
 function migrate(d) {
+  d.emails = d.emails || {};
+  d.requests = d.requests || [];
   d.settings = d.settings || {};
   var s = d.settings;
   var D = DEFAULT_SETTINGS;
@@ -939,6 +967,10 @@ function requestApproval(aid) {
   tapWork(aid);
 }
 function decideApproval(mid, aid, ok) {
+  if (!isAdmin()) {
+    toast('الموافقة للمسؤول بس');
+    return;
+  }
   var d = getDay(mid, dayKey());
   d.approvals[aid] = ok ? 'approved' : 'rejected';
   saveDb();
@@ -948,10 +980,9 @@ function decideApproval(mid, aid, ok) {
 function pendingRequests() {
   var key = dayKey();
   var out = [];
-  workItems().forEach(function (a) {
-    if (a.approver !== session) return;
+  if (!isAdmin()) return out;
+  approvalItems().forEach(function (a) {
     MEMBERS.forEach(function (m) {
-      if (m.id === a.approver) return;
       if (approvalState(m.id, a.id, key) === 'pending') out.push({
         m: m,
         a: a
@@ -1043,10 +1074,11 @@ var IC = {
 };
 /* الإعدادات لمحمد بس: ده إخفاء في الواجهة، مش حماية أمنية */
 function isAdmin() {
-  return session === OWNER_ID;
+  return !!session && ADMIN_IDS.indexOf(session) >= 0;
 }
 function navBar(active) {
-  return '<div class="nav">' + '<button class="' + (active === 'me' ? 'on' : '') + '" onclick="go(\'me\')"><b>' + IC.home + '</b>أنا</button>' + '<button class="' + (active === 'family' ? 'on' : '') + '" onclick="go(\'family\')"><b>' + IC.people + '</b>العيلة</button>' + (isAdmin() ? '<button class="' + (active === 'settings' ? 'on' : '') + '" onclick="go(\'settings\')"><b>' + IC.gear + '</b>الإعدادات</button>' : '') + '</div>';
+  var pend = isAdmin() ? (pendingJoins().length + pendingRequests().length) : 0;
+  return '<div class="nav">' + '<button class="' + (active === 'me' ? 'on' : '') + '" onclick="go(\'me\')"><b>' + IC.home + '</b>أنا</button>' + '<button class="' + (active === 'family' ? 'on' : '') + '" onclick="go(\'family\')"><b>' + IC.people + '</b>العيلة</button>' + (isAdmin() ? '<button class="' + (active === 'requests' ? 'on' : '') + '" onclick="go(\'requests\')"><b>' + IC.list + '</b>متابعة' + (pend ? '<span class="navdot">' + pend + '</span>' : '') + '</button>' : '') + (isAdmin() ? '<button class="' + (active === 'settings' ? 'on' : '') + '" onclick="go(\'settings\')"><b>' + IC.gear + '</b>الإعدادات</button>' : '') + '</div>';
 }
 function go(name) {
   if (name === 'me' && !session) name = 'welcome';
@@ -1066,220 +1098,212 @@ function viewWelcome() {
 }
 
 /* ====================== الدخول / إنشاء حساب ====================== */
-function startGate() {
-  if (accountsCount() === 0) {
-    view = {
-      name: 'signup',
-      step: 'pick'
-    };
-  } else {
-    view = {
-      name: 'gate'
-    };
-  }
-  render();
+/* ===== الهوية: جوجل بس — مفيش يوزر ولا باسورد ولا دخول من غير إيميل ===== */
+function currentEmail() {
+  var u = cloud.user;
+  return u && u.email ? String(u.email).toLowerCase() : '';
 }
-function viewGate() {
-  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.lock + '</div>' + '<div><h2>دخول</h2><div class="tiny muted">اكتب اليوزر والباسورد</div></div></div></div>' + warnBar() + '<div class="card">' + '<div class="field"><label class="f">اليوزر نيم</label><input type="text" id="u" autocomplete="username" placeholder="مثال: mohamed"></div>' + '<div class="field"><label class="f">الباسورد</label><input type="password" id="p" autocomplete="current-password" placeholder="••••••"></div>' + '<div class="err" id="e"></div>' + '<button class="btn" onclick="doLogin()">دخول</button>' + '</div>' + '<button class="btn ghost" style="margin-top:12px" onclick="view={name:\'accounts\'};render()">دخلني على حسابي من غير باسورد</button>' + '<button class="btn plain" onclick="view={name:\'reset\'};render()">نسيت الباسورد؟</button>' + (accountsCount() < MEMBERS.length ? '<button class="btn plain" style="margin-top:14px" onclick="view={name:\'signup\',step:\'pick\'};render()">عضو جديد؟ اعمل حساب</button>' : '') + '<div class="grow"></div>' + '<p class="tiny muted center" style="padding-bottom:20px">الحسابات على الجهاز ده بس · ' + APP_VERSION + '</p>' + '</div>');
-  setTimeout(function () {
-    var u = document.getElementById('u');
-    if (u) u.focus();
-  }, 80);
-}
-function doLogin() {
-  var u = (document.getElementById('u').value || '').trim().toLowerCase();
-  var p = document.getElementById('p').value || '';
-  var e = document.getElementById('e');
-  if (!u || !p) {
-    e.textContent = 'اكتب اليوزر والباسورد.';
-    return;
+function seedEmails() {
+  var out = {};
+  for (var k in SEED_EMAILS) {
+    if (SEED_EMAILS.hasOwnProperty(k)) out[k] = SEED_EMAILS[k];
   }
-  var id = Object.keys(db.accounts).find(function (k) {
-    return ((db.accounts[k] || {}).username || '').toLowerCase() === u;
+  return out;
+}
+function emailMap() {
+  db.emails = db.emails || {};
+  var sd = seedEmails();
+  for (var k in sd) {
+    if (!db.emails[k]) db.emails[k] = sd[k];
+  }
+  return db.emails;
+}
+function memberByEmail(email) {
+  email = String(email || '').toLowerCase();
+  if (!email) return null;
+  var mid = emailMap()[email];
+  if (!mid) return null;
+  var found = null;
+  MEMBERS.forEach(function (m) {
+    if (m.id === mid) found = m;
   });
-  if (!id) {
-    e.textContent = 'اليوزر ده مش موجود.';
-    return;
-  }
-  db.accounts[id] = db.accounts[id] || {
-    username: u
-  };
-  var okPass = checkPass(id, p);
-  if (!okPass) {
-    e.textContent = 'الباسورد غلط.';
-    return;
-  }
-  if (db.accounts[id].pass !== hashSync(p)) {
-    db.accounts[id].pass = hashSync(p);
-    saveDb();
-  }
-  session = id;
-  view = {
-    name: 'me'
-  };
-  render();
+  return found;
 }
-
-/* ====================== الدخول من غير باسورد ====================== */
-function accountList() {
-  return Object.keys(db.accounts).map(function (id) {
-    return {
-      id: id,
-      username: (db.accounts[id] || {}).username || ''
-    };
-  }).filter(function (x) {
-    return x.username;
-  });
-}
-function enterAs(id) {
-  if (!db.accounts[id]) return;
-  session = id;
-  revealTotal = false;
-  view = {
-    name: 'me'
-  };
-  render();
-  toast('أهلاً ' + member(id).name + ' 👋');
-}
-function viewAccounts() {
-  var list = accountList();
-  var head = '<div class="top"><div class="who"><div class="ava" style="background:#DDF3EF;color:#2F9E8F">' + IC.people + '</div>' + '<div><h2>مين إنت؟</h2><div class="tiny muted">اختار حسابك وادخل على طول</div></div></div></div>';
-  if (!list.length) {
-    h('<div class="screen">' + head + warnBar() + '<div class="card">' + '<h3 style="margin-bottom:8px">مفيش حسابات محفوظة في النسخة دي</h3>' + '<p class="small muted">الحسابات بتتخزن في المتصفح اللي بتفتح منه الملف. يعني الحساب اللي عملته قبل كده موجود في النسخة اللي عملته منها، مش في الملف ده.</p>' + '<p class="small muted" style="margin-top:8px">افتح نفس الملف القديم من نفس المتصفح، أو اعمل حساب جديد هنا وابدأ من الأول.</p>' + '<button class="btn" style="margin-top:14px" onclick="startGate()">اعمل حساب جديد</button>' + '</div>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'gate\')">رجوع للدخول</button>' + '</div>');
-    return;
-  }
-  h('<div class="screen">' + head + warnBar() + '<div class="stack">' + list.map(function (a) {
-    var m = member(a.id) || {
-      name: a.username,
-      bg: '#EFE7DE',
-      tone: '#8C8178'
-    };
-    return '<button class="card between" style="width:100%;border:0;text-align:right;cursor:pointer;font-family:inherit;margin-bottom:10px" ' + 'onclick="enterAs(\'' + a.id + '\')">' + '<div class="row">' + ava(m) + '<div><h3>' + m.name + '</h3><div class="tiny muted">' + a.username + '</div></div></div>' + '<span style="color:#C4B8AC;font-size:22px">‹</span>' + '</button>';
-  }).join('') + '</div>' + '<p class="tiny muted center" style="margin:12px 6px 0">' + countLabel(list.length) + ' على الجهاز ده. تقدر تحط باسورد لأي حساب من الإعدادات بعد ما تدخل.</p>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'gate\')">رجوع للدخول</button>' + '</div>');
-}
-
-/* ====================== استرجاع الباسورد ====================== */
-function viewReset() {
-  var users = Object.keys(db.accounts).map(function (k) {
-    return (db.accounts[k] || {}).username;
-  }).filter(Boolean);
-  var head = '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.lock + '</div>' + '<div><h2>نسيت الباسورد</h2><div class="tiny muted">اختار يوزرك وحط باسورد جديد</div></div></div></div>';
-  if (!users.length) {
-    h('<div class="screen">' + head + warnBar() + '<div class="card">' + '<h3 style="margin-bottom:8px">مفيش حسابات محفوظة في النسخة دي</h3>' + '<p class="small muted">الحسابات بتتخزن في المتصفح اللي بتفتح منه الملف. لو عملت حساب قبل كده، يبقى الملف ده اتفتح من متصفح تاني، أو بيانات المتصفح اتمسحت.</p>' + '<button class="btn" style="margin-top:14px" onclick="startGate()">اعمل حساب جديد</button>' + '</div>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'gate\')">رجوع للدخول</button>' + '</div>');
-    return;
-  }
-  h('<div class="screen">' + head + warnBar() + '<div class="card">' + '<div class="field"><label class="f">اليوزر</label>' + '<select class="sel" id="ru">' + users.map(function (u) {
-    return '<option value="' + u + '">' + u + '</option>';
-  }).join('') + '</select></div>' + '<div class="field"><label class="f">الباسورد الجديد</label><input type="password" id="rp1" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="field"><label class="f">الباسورد الجديد تاني</label><input type="password" id="rp2" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="err" id="re"></div>' + '<button class="btn" onclick="doReset()">غيّر الباسورد</button>' + '</div>' + '<p class="tiny muted center" style="margin:14px 6px 0">الحسابات التانية على الجهاز ده هتفضل زي ما هي، ونقطك مش هتتغير.</p>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'gate\')">رجوع للدخول</button>' + '</div>');
-  setTimeout(function () {
-    var x = document.getElementById('rp1');
-    if (x) x.focus();
-  }, 80);
-}
-function doReset() {
-  var u = (document.getElementById('ru').value || '').trim();
-  var p1 = document.getElementById('rp1').value || '';
-  var p2 = document.getElementById('rp2').value || '';
-  var e = document.getElementById('re');
-  var keys = Object.keys(db.accounts);
-  var id = keys.find(function (k) {
-    return ((db.accounts[k] || {}).username || '') === u;
-  }) || keys.find(function (k) {
-    return ((db.accounts[k] || {}).username || '').toLowerCase() === u.toLowerCase();
-  });
-  if (!id) {
-    e.textContent = 'اليوزر ده مش موجود على الجهاز ده.';
-    return;
-  }
-  if (p1.length < 4) {
-    e.textContent = 'الباسورد لازم 4 حروف أو أرقام على الأقل.';
-    return;
-  }
-  if (p1 !== p2) {
-    e.textContent = 'الباسورد مش زي بعضه.';
-    return;
-  }
-  var newHash = hashSync(p1);
-  db.accounts[id] = db.accounts[id] || {
-    username: u
-  };
-  db.accounts[id].pass = newHash;
+function bindEmail(email, mid) {
+  email = String(email || '').toLowerCase();
+  if (!email || !mid) return;
+  emailMap()[email] = mid;
   saveDb();
-  if (storedPass(id) !== newHash) {
-    storageOk = false;
-    e.textContent = 'المتصفح مش بيحفظ البيانات، فالباسورد مش هيفضل بعد ما تقفل الملف. افتح الملف من كروم وجرب تاني.';
+  cloudPush();
+}
+function myPendingJoin() {
+  var email = currentEmail();
+  var out = null;
+  (db.requests || []).forEach(function (r) {
+    if (r && r.status === 'pending' && String(r.email || '').toLowerCase() === email) out = r;
+  });
+  return out;
+}
+function pendingJoins() {
+  return (db.requests || []).filter(function (r) {
+    return r && r.status === 'pending';
+  });
+}
+function requestJoin(mid) {
+  var email = currentEmail();
+  if (!email) {
+    toast('سجّل الدخول بجوجل الأول');
     return;
   }
-  session = id;
-  view = {
-    name: 'me'
-  };
+  if (myPendingJoin()) {
+    toast('طلبك لسه مستني موافقة المسؤول');
+    return;
+  }
+  db.requests = db.requests || [];
+  db.requests.push({
+    id: 'r' + Date.now(),
+    email: email,
+    memberId: mid || '',
+    at: new Date().toISOString(),
+    status: 'pending'
+  });
+  saveDb();
+  cloudPush();
   render();
-  toast('الباسورد اتغير ✓ إنت داخل');
+  toast('اتبعت طلبك للمسؤول');
 }
-function viewSignup() {
-  if (view.step === 'pick') {
-    h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.wave + '</div>' + '<div><h2>مين إنت؟</h2><div class="tiny muted">اختار اسمك عشان تعمل حساب</div></div></div></div>' + '<div class="stack">' + MEMBERS.map(function (m) {
-      return '<button class="card between" style="width:100%;border:0;text-align:right;cursor:pointer;font-family:inherit;margin-bottom:10px" ' + ' onclick="pickMember(\'' + m.id + '\')">' + '<div class="row">' + ava(m) + '<div><h3>' + m.name + '</h3>' + '<div class="tiny muted">' + (hasAccount(m.id) ? 'عنده حساب، سجّل دخول' : 'لسه معملش حساب') + '</div></div></div>' + '<span style="color:#C4B8AC;font-size:20px">‹</span>' + '</button>';
-    }).join('') + '</div>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'welcome\')">رجوع</button>' + '</div>');
+function decideJoin(rid, ok) {
+  if (!isAdmin()) {
+    toast('ده للمسؤول بس');
     return;
   }
-  var m = member(view.mid);
-  h('<div class="screen">' + '<div class="top"><div class="who">' + ava(m) + '<div><h2>حساب ' + m.name + '</h2><div class="tiny muted">اختار يوزر وباسورد تفتكرهم</div></div></div></div>' + '<div class="card">' + '<div class="field"><label class="f">اليوزر نيم</label><input type="text" id="u" autocomplete="username" placeholder="مثال: ' + m.id + '"></div>' + '<div class="field"><label class="f">الباسورد</label><input type="password" id="p1" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="field"><label class="f">الباسورد تاني</label><input type="password" id="p2" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="err" id="e"></div>' + '<button class="btn" onclick="doSignup(\'' + m.id + '\')">اعمل الحساب</button>' + '</div>' + '<button class="btn plain" style="margin-top:12px" onclick="view={name:\'signup\',step:\'pick\'};render()">رجوع</button>' + '<div class="grow"></div>' + '</div>');
+  var req = null;
+  (db.requests || []).forEach(function (r) {
+    if (r && r.id === rid) req = r;
+  });
+  if (!req) return;
+  req.status = ok ? 'approved' : 'rejected';
+  req.decidedAt = new Date().toISOString();
+  req.decidedBy = session;
+  if (ok && req.memberId) bindEmail(req.email, req.memberId);
+  saveDb();
+  cloudPush();
+  render();
+  toast(ok ? 'اتوافق على ' + (req.memberId ? member(req.memberId).name : req.email) : 'اترفض');
 }
-function pickMember(id) {
-  if (hasAccount(id)) {
+function onSignedIn(u) {
+  var email = u && u.email ? String(u.email).toLowerCase() : '';
+  if (!email) {
+    session = null;
     view = {
-      name: 'gate'
+      name: 'join'
     };
     render();
     return;
   }
+  var m = memberByEmail(email);
+  if (m) {
+    session = m.id;
+    revealTotal = false;
+    view = {
+      name: 'me'
+    };
+    render();
+    return;
+  }
+  session = null;
   view = {
-    name: 'signup',
-    step: 'form',
-    mid: id
+    name: 'join'
   };
   render();
 }
-function doSignup(mid) {
-  var u = (document.getElementById('u').value || '').trim().toLowerCase();
-  var p1 = document.getElementById('p1').value || '';
-  var p2 = document.getElementById('p2').value || '';
-  var e = document.getElementById('e');
-  if (u.length < 3) {
-    e.textContent = 'اليوزر لازم 3 حروف على الأقل.';
+function viewJoin() {
+  var email = currentEmail();
+  var pend = myPendingJoin();
+  var head = '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.lock + '</div><div><h2>حسابك مش مربوط</h2><div class="tiny muted">' + (email || 'مفيش إيميل') + '</div></div></div></div>';
+  if (!email) {
+    h('<div class="screen">' + head + '<div class="card"><div style="font-weight:800;margin-bottom:6px">محتاج تسجّل دخول بجوجل</div><div class="tiny muted">التطبيق بيدخل بحساب جوجل بس.</div><button class="btn" style="margin-top:12px" onclick="googleSignIn()">الدخول بجوجل</button></div></div>');
     return;
   }
-  if (Object.keys(db.accounts).some(function (k) {
-    return ((db.accounts[k] || {}).username || '').toLowerCase() === u;
-  })) {
-    e.textContent = 'اليوزر ده مستخدم، جرّب غيره.';
+  if (pend) {
+    h('<div class="screen">' + head + '<div class="card" style="border:2px solid #F3D79A"><div style="font-weight:800;font-size:16px">طلبك مستني موافقة المسؤول</div><div class="tiny muted" style="margin-top:6px">' + (pend.memberId ? 'باسم ' + member(pend.memberId).name + ' · ' : '') + email + '</div><div class="tiny muted" style="margin-top:6px">لما محمد أو إيمو يوافقوا، هتدخل على طول.</div></div><button class="btn plain" style="margin-top:10px" onclick="logout()">تسجيل الخروج</button></div>');
     return;
   }
-  if (p1.length < 4) {
-    e.textContent = 'الباسورد لازم 4 حروف أو أرقام على الأقل.';
-    return;
-  }
-  if (p1 !== p2) {
-    e.textContent = 'الباسورد مش زي بعضه.';
-    return;
-  }
-  db.accounts[mid] = {
-    username: u,
-    pass: hashSync(p1),
-    created: new Date().toISOString()
-  };
-  saveDb();
-  session = mid;
-  view = {
-    name: 'me'
-  };
-  render();
-  toast('أهلاً ' + member(mid).name + ' 👋');
+  var rows = MEMBERS.map(function (m) {
+    return '<button class="card between" style="width:100%;border:0;text-align:right;cursor:pointer;font-family:inherit;margin-bottom:10px" onclick="requestJoin(\'' + m.id + '\')">' + '<div class="row">' + ava(m) + '<div><h3>' + m.name + '</h3><div class="tiny muted">دوس لو ده حسابك</div></div></div>' + '<span style="color:#C4B8AC;font-size:20px">‹</span>' + '</button>';
+  }).join('');
+  h('<div class="screen">' + head + '<div class="card" style="background:#F3F7FC;border:1px solid #DCE6F1"><div style="font-weight:800">إيميلك لسه مش مربوط بعضو</div><div class="tiny muted" style="margin-top:6px">اختار مين إنت، والطلب هيروح للمسؤول يوافق عليه.</div></div>' + '<div class="stack">' + rows + '</div>' + '<button class="btn plain" style="margin:6px 0 18px" onclick="logout()">تسجيل الخروج</button></div>');
 }
-
-/* ====================== شاشة أنا (اليوم) ====================== */
+function viewRequests() {
+  if (!isAdmin()) {
+    view = {
+      name: 'me'
+    };
+    render();
+    return;
+  }
+  var joins = pendingJoins();
+  var pts = pendingRequests();
+  var joinHtml = joins.length ? joins.map(function (r) {
+    return '<div class="between" style="padding:11px 0;border-bottom:1px solid var(--line)">' + '<div><div style="font-weight:800">' + (r.memberId ? member(r.memberId).name : 'عضو جديد') + '</div><div class="tiny muted">' + r.email + '</div></div>' + '<div class="row" style="gap:8px">' + '<button class="tick yes" onclick="decideJoin(\'' + r.id + '\',true)">✓</button>' + '<button class="tick no" onclick="decideJoin(\'' + r.id + '\',false)">✕</button>' + '</div>' + '</div>';
+  }).join('') : '<div class="tiny muted">مفيش طلبات تسجيل دلوقتي.</div>';
+  var ptsHtml = pts.length ? pts.map(function (r) {
+    return '<div class="between" style="padding:11px 0;border-bottom:1px solid var(--line)">' + '<div class="row">' + ava(r.m, 'sm') + '<div><div style="font-weight:800">' + r.m.name + '</div><div class="tiny muted">' + r.a.name + ' · +' + r.a.points + '</div></div></div>' + '<div class="row" style="gap:8px">' + '<button class="tick yes" onclick="decideApproval(\'' + r.m.id + '\',\'' + r.a.id + '\',true)">✓</button>' + '<button class="tick no" onclick="decideApproval(\'' + r.m.id + '\',\'' + r.a.id + '\',false)">✕</button>' + '</div>' + '</div>';
+  }).join('') : '<div class="tiny muted">مفيش طلبات نقط دلوقتي.</div>';
+  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.list + '</div><div><h2>متابعة</h2><div class="tiny muted">طلبات التسجيل والنقط</div></div></div></div>' + '<div class="card"><div class="between" style="margin-bottom:4px"><h3>طلبات التسجيل</h3><span class="chip">' + joins.length + '</span></div>' + joinHtml + '</div>' + '<div class="card"><div class="between" style="margin-bottom:4px"><h3>طلبات النقط</h3><span class="chip">' + pts.length + '</span></div>' + ptsHtml + '</div>' + navBar('requests') + '</div>');
+}
+function startGate() {
+  if (session) {
+    view = {
+      name: 'me'
+    };
+    render();
+    return;
+  }
+  if (cloud.user) {
+    onSignedIn(cloud.user);
+    return;
+  }
+  authGate(true, '');
+}
+/* الشاشات القديمة (يوزر/باسورد) اتشالت — الدخول بجوجل بس */
+function viewGate() {
+  startGate();
+}
+function viewAccounts() {
+  startGate();
+}
+function viewReset() {
+  startGate();
+}
+function doLogin() {
+  startGate();
+}
+function doReset() {
+  startGate();
+}
+function enterAs() {
+  startGate();
+}
+function viewSignup() {
+  startGate();
+}
+function pickMember() {
+  startGate();
+}
+function doSignup() {
+  startGate();
+}
+function accountList() {
+  var out = [];
+  var map = db.emails || {};
+  MEMBERS.forEach(function (m) {
+    Object.keys(map).forEach(function (k) {
+      if (map[k] === m.id) out.push(k);
+    });
+  });
+  return out;
+}
 function setPrayer(pid, kind) {
   var d = getDay(session, dayKey());
   if (!d.prayers || typeof d.prayers !== 'object') d.prayers = {};
@@ -1390,7 +1414,7 @@ function viewMe() {
     return '<div class="item">' + '<div class="between"><div class="name">' + pr.name + (pr.id === 'fajr' ? ' <span class="chip t" style="font-size:11px;padding:3px 8px">ضعف النقط</span>' : '') + '</div>' + (v ? '<div class="pts">+' + (v === 'start' ? ps : pe) + '</div>' : '') + '</div>' + '<div class="seg">' + '<button class="' + (v === 'start' ? 'on' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'start\')">أول الوقت<span>+' + ps + '</span></button>' + '<button class="' + (v === 'end' ? 'on warm' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'end\')">' + (pr.id === 'fajr' ? 'قبل الشروق' : 'آخر الوقت') + '<span>+' + pe + '</span></button>' + '</div>' + '</div>';
   }).join('');
   var heldItems = workItems().filter(function (a) {
-    return a.approver !== session && d.approvals && d.approvals[a.id] === 'pending';
+    return d.approvals && d.approvals[a.id] === 'pending';
   });
   var held = heldItems.reduce(function (t, a) {
     return t + (Number(a.points) || 0);
@@ -1403,9 +1427,7 @@ function viewMe() {
   var goalDone = goalTarget > 0 && monthNum >= goalTarget;
   var quranPts = Math.min((Number(d.quran) || 0) * (Number(s.quranPerPage) || 0), Number(s.quranMax) || 0);
   var quranMaxPages = Math.ceil((Number(s.quranMax) || 0) / (Number(s.quranPerPage) || 1));
-  var myApprovals = approvalItems().filter(function (a) {
-    return a.approver === session;
-  });
+  var myApprovals = isAdmin() ? approvalItems() : [];
   var reqs = pendingRequests();
   var reqCard = !myApprovals.length ? '' : '<div class="card" style="margin-top:14px;border:2px solid #F3D79A">' + '<div class="between" style="margin-bottom:' + (reqs.length ? '10' : '0') + 'px">' + '<h3>طلبات محتاجة موافقتك</h3>' + '<span class="chip">' + reqs.length + '</span>' + '</div>' + (reqs.length ? reqs.map(function (r) {
     return '<div class="between" style="padding:10px 0;border-top:1px solid var(--line)">' + '<div class="row">' + ava(r.m, 'sm') + '<div><div style="font-weight:800">' + r.m.name + '</div>' + '<div class="tiny muted">' + r.a.name + ' · +' + r.a.points + '</div></div></div>' + '<div class="row" style="gap:8px">' + '<button class="tick yes" onclick="decideApproval(\'' + r.m.id + '\',\'' + r.a.id + '\',true)">✓</button>' + '<button class="tick no" onclick="decideApproval(\'' + r.m.id + '\',\'' + r.a.id + '\',false)">✕</button>' + '</div>' + '</div>';
@@ -1469,6 +1491,10 @@ function logout() {
   view = {
     name: 'welcome'
   };
+  try {
+    firebase.auth().signOut();
+  } catch (e) {}
+  authGate(true, '');
   render();
 }
 function saveMyPassword() {
@@ -1514,9 +1540,7 @@ function viewSettings() {
     return numField('نقط ' + a.name, 'approvals.' + i + '.points', a.points) + '<div class="field"><label class="f">مين اللي يوافق على ' + a.name + '</label>' + '<select class="sel" onchange="setSetting(\'approvals.' + i + '.approver\', this.value, false)">' + MEMBERS.map(function (m) {
       return '<option value="' + m.id + '"' + (m.id === a.approver ? ' selected' : '') + '>' + m.name + '</option>';
     }).join('') + '</select></div>';
-  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">باسورد حسابك</h3>' + '<div class="field"><label class="f">باسورد جديد</label><input type="password" id="sp1" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="field"><label class="f">الباسورد الجديد تاني</label><input type="password" id="sp2" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="err" id="spe"></div>' + '<button class="btn sm" onclick="saveMyPassword()">احفظ الباسورد</button>' + '<div class="tiny muted" style="margin-top:9px">الدخول من غير باسورد شغال برضه، فالباسورد هنا حماية شكلية على الجهاز.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">الحسابات</h3>' + MEMBERS.map(function (m) {
-    return '<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)">' + '<div class="row">' + ava(m, 'sm') + '<div style="font-weight:700">' + m.name + '</div></div>' + '<div class="tiny ' + (hasAccount(m.id) ? 'ok' : 'muted') + '">' + (hasAccount(m.id) ? db.accounts[m.id].username : 'لسه معملش حساب') + '</div>' + '</div>';
-  }).join('') + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات محفوظة في المتصفح على الجهاز ده بس · ' + APP_VERSION + '</p>' + navBar('settings') + '</div>');
+  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">حسابك</h3>' + '<div class="between" style="padding:8px 0"><div><div style="font-weight:800">' + member(session).name + '</div><div class="tiny muted">' + (currentEmail() || 'مفيش إيميل') + '</div></div><span class="chip">' + (isAdmin() ? 'مسؤول' : 'عضو') + '</span></div>' + '<div class="tiny muted" style="margin-top:6px">الدخول بجوجل بس — مفيش يوزر ولا باسورد. لو عايز تدخل بحساب تاني، اخرج وادخل بالإيميل التاني.</div>' + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات محفوظة في المتصفح على الجهاز ده بس · ' + APP_VERSION + '</p>' + navBar('settings') + '</div>');
 }
 
 /* ====================== التشغيل ====================== */
@@ -1600,8 +1624,8 @@ try {
 function render() {
   try {
     ensureDb();
-    if (!session && (view.name === 'me' || view.name === 'family' || view.name === 'settings')) view = {
-      name: 'welcome'
+    if (!session && (view.name === 'me' || view.name === 'family' || view.name === 'settings' || view.name === 'requests')) view = {
+      name: currentEmail() ? 'join' : 'welcome'
     };
     if (view.name === 'settings' && !isAdmin()) view = {
       name: 'me'
@@ -1612,6 +1636,12 @@ function render() {
         break;
       case 'gate':
         viewGate();
+        break;
+      case 'join':
+        viewJoin();
+        break;
+      case 'requests':
+        viewRequests();
         break;
       case 'signup':
         viewSignup();
