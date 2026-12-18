@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هابي دايز — نموذج شاشات البداية</title>
+<style>
+  :root{--bg:#F6F1E8;--card:#fff;--line:#E8E1D6;--ink:#2B2B2B;--muted:#8C8578;--blue:#2E6FA8;--blue2:#5296CC;--cream:#FFF6E6;--gold:#C9962B}
+  *{box-sizing:border-box}
+  body{margin:0;background:#EFE9DE;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink);padding:24px 14px 60px}
+  .head{max-width:1080px;margin:0 auto 18px;text-align:center}
+  .head h1{margin:0 0 6px;font-size:22px}
+  .head p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  .grid{max-width:1080px;margin:0 auto;display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+  .phone{width:330px;background:var(--bg);border:1px solid #DCD3C4;border-radius:26px;padding:14px 12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+  .cap{font-size:12.5px;color:var(--muted);text-align:center;margin:8px 2px 0;font-weight:700}
+  .brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 14px}
+  .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#FFD98A,#F0B24B);display:flex;align-items:center;justify-content:center;font-size:22px}
+  .brand b{font-size:17px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .f{font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:700}
+  .inp{width:100%;border:1px solid var(--line);background:#FCFAF6;border-radius:12px;padding:11px 12px;font-size:14px;color:var(--ink)}
+  .btn{display:block;width:100%;border:0;border-radius:13px;padding:13px;font-size:15px;font-weight:800;background:var(--blue);color:#fff;margin-top:10px}
+  .btn.ghost{background:#fff;color:var(--blue);border:1px solid #D8E4EF}
+  .opt{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;background:#FCFAF6;font-weight:700;font-size:14px}
+  .chip{background:var(--cream);color:var(--gold);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
+  .step{display:flex;gap:6px;justify-content:center;margin:0 0 12px}
+  .dot{width:7px;height:7px;border-radius:99px;background:#D9D1C4}
+  .dot.on{background:var(--blue);width:18px}
+  .kid{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#FCFAF6}
+  .kid .nm{font-weight:800;font-size:14px}
+  .code{font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:1px;background:#EEF5FB;color:var(--blue);border-radius:9px;padding:5px 9px;font-size:13px}
+  .row2{display:flex;gap:8px}
+  .row2 .btn{margin-top:0}
+  .mini{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .stepper{display:flex;align-items:center;justify-content:space-between;background:#FCFAF6;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .stepper button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:800;color:var(--blue)}
+  .stepper .v{font-size:22px;font-weight:800}
+  .note{background:#FFF9EC;border:1px solid #F0E2C4;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7;color:#6B5A34}
+  .badge{display:inline-block;background:#EAF4EC;color:#2F7D4F;border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>هابي دايز — نموذج شاشات البداية</h1>
+  <p>نموذج للمعاينة بس (مش التطبيق النهائي). الشكل والبنود والمكافآت زي تطبيق عيلة سعيدة بالظبط، والفرق إن كل عيلة بتعمل حسابها لوحدها.</p>
+</div>
+
+<div class="grid">
+
+  <!-- 1 -->
+  <div>
+  <div class="phone">
+    <div class="brand"><div class="logo">🌟</div><b>هابي دايز</b></div>
+    <div class="card" style="text-align:center;padding:22px 14px">
+      <div style="font-size:34px;margin-bottom:8px">👨‍👩‍👧‍👦</div>
+      <div style="font-weight:800;font-size:16px;margin-bottom:6px">ابدأ عيلتك</div>
+      <div class="mini" style="margin-top:0">كل عيلة ليها بياناتها لوحدها، ومحدش يشوف عيلة حد.</div>
+      <button class="btn">اعمل عيلتي</button>
+      <button class="btn ghost">عندي كود عيلة</button>
+    </div>
+    <div class="note">الدخول بجوجل بس، زي دلوقتي.</div>
+  </div>
+  <div class="cap">١) أول شاشة</div>
+  </div>
+
+  <!-- 2 -->
+  <div>
+  <div class="phone">
+    <div class="brand"><div class="logo">🌟</div><b>هابي دايز</b></div>
+    <div class="step"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <div class="card">
+      <h3>اسم عيلتك</h3>
+      <div class="f">الاسم ده اللي هيظهر في التطبيق</div>
+      <input class="inp" value="عيلة النور">
+      <div class="f" style="margin-top:12px">مين المسؤول؟</div>
+      <input class="inp" value="أحمد">
+      <div class="mini">المسؤول هو اللي بيوافق على الطلبات ويعدّل الإعدادات.</div>
+      <button class="btn">التالي</button>
+    </div>
+  </div>
+  <div class="cap">٢) اسم العيلة والمسؤول</div>
+  </div>
+
+  <!-- 3 -->
+  <div>
+  <div class="phone">
+    <div class="brand"><div class="logo">🌟</div><b>هابي دايز</b></div>
+    <div class="step"><span class="dot"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div>
+    <div class="card">
+      <h3>فيه أدمن تاني؟</h3>
+      <div class="opt"><span>مفيش، أنا لوحدي</span><span class="chip">اختياري</span></div>
+      <div class="opt" style="border-color:var(--blue);background:#F3F8FD"><span>أيوه، حد تاني يساعدني</span><span class="badge">مختار</span></div>
+      <input class="inp" value="سارة" style="margin-top:6px">
+      <div class="mini">الأدمن التاني بيوافق على الطلبات كمان، ومش بيقدر يغيّر المسؤول.</div>
+      <button class="btn">التالي</button>
+    </div>
+  </div>
+  <div class="cap">٣) أدمن تاني (اختياري)</div>
+  </div>
+
+  <!-- 4 -->
+  <div>
+  <div class="phone">
+    <div class="brand"><div class="logo">🌟</div><b>هابي دايز</b></div>
+    <div class="step"><span class="dot"></span><span class="dot"></span><span class="dot on"></span><span class="dot"></span></div>
+    <div class="card">
+      <h3>عدد الأطفال</h3>
+      <div class="stepper"><button>−</button><div class="v">3</div><button>+</button></div>
+      <div class="f" style="margin-top:12px">أسماء الأطفال</div>
+      <input class="inp" value="يوسف" style="margin-bottom:8px">
+      <input class="inp" value="مريم" style="margin-bottom:8px">
+      <input class="inp" value="عمر">
+      <div class="mini">كل طفل بياخد كود خاص بيه يدخل بيه على نفس العيلة.</div>
+      <button class="btn">اعمل الأكواد</button>
+    </div>
+  </div>
+  <div class="cap">٤) عدد الأطفال وأسماؤهم</div>
+  </div>
+
+  <!-- 5 -->
+  <div>
+  <div class="phone">
+    <div class="brand"><div class="logo">🌟</div><b>هابي دايز</b></div>
+    <div class="card">
+      <h3>أكواد الأطفال</h3>
+      <div class="kid"><div><div class="nm">يوسف</div><div class="code">YUS-4K2P</div></div><button class="btn" style="width:auto;margin:0;padding:9px 12px;font-size:12.5px">نسخ</button></div>
+      <div class="kid"><div><div class="nm">مريم</div><div class="code">MRM-9TQ7</div></div><button class="btn" style="width:auto;margin:0;padding:9px 12px;font-size:12.5px">نسخ</button></div>
+      <div class="kid"><div><div class="nm">عمر</div><div class="code">OMR-2WZ5</div></div><button class="btn" style="width:auto;margin:0;padding:9px 12px;font-size:12.5px">نسخ</button></div>
+      <div class="row2" style="margin-top:10px"><button class="btn ghost">ابعت اللينكات واتساب</button></div>
+      <div class="mini">كل كود بيدخل صاحبه على العيلة باسمه، ومحدش يقدر يدخل بكود حد تاني.</div>
+      <button class="btn">يلا نبدأ</button>
+    </div>
+  </div>
+  <div class="cap">٥) كود/لينك لكل طفل</div>
+  </div>
+
+  <!-- 6 -->
+  <div>
+  <div class="phone">
+    <div class="brand"><div class="logo">🌟</div><b>هابي دايز</b></div>
+    <div class="card" style="text-align:center;padding:20px 14px">
+      <div style="font-size:30px;margin-bottom:6px">🎉</div>
+      <div style="font-weight:800;font-size:16px;margin-bottom:4px">أهلاً يوسف</div>
+      <div class="mini" style="margin-top:0">ادخل بالكود اللي جالك من بابا</div>
+      <input class="inp" placeholder="YUS-4K2P" style="text-align:center;letter-spacing:2px;font-weight:800;margin-top:12px">
+      <button class="btn">ادخل</button>
+      <div class="mini">الدخول بجوجل بعد الكود، عشان يفتكرك على طول.</div>
+    </div>
+  </div>
+  <div class="cap">٦) الطفل بيدخل بالكود</div>
+  </div>
+
+  <!-- 7 -->
+  <div>
+  <div class="phone">
+    <div class="brand"><div class="logo">🌟</div><b>هابي دايز</b></div>
+    <div class="card">
+      <h3>الإعدادات</h3>
+      <div class="opt"><span>اسم العيلة</span><span class="chip">عيلة النور</span></div>
+      <div class="opt"><span>المسؤول</span><span class="chip">أحمد</span></div>
+      <div class="opt"><span>الأدمن التاني</span><span class="chip">سارة</span></div>
+      <div class="opt"><span>كود العيلة</span><span class="code">Nour-8QX</span></div>
+      <div class="mini">من هنا تضيف طفل جديد، أو تشيل كود حد، أو تنقل المسؤولية.</div>
+    </div>
+  </div>
+  <div class="cap">٧) الإعدادات بعد ما العيلة تبدأ</div>
+  </div>
+
+</div>
+</body>
+</html>
