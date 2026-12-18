@@ -258,7 +258,11 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'familyScore.v1';
-var APP_VERSION = 'v27';
+var APP_VERSION = 'v28';
+function versionLabel() {
+  var m = String(APP_VERSION).match(/^v(\d)(\d+)$/);
+  return m ? m[1] + '.' + m[2] : String(APP_VERSION).replace(/^v/, '');
+}
 var OWNER_ID = 'mohamed'; /* الإعدادات بتظهر لمحمد بس */
 /* الأدمن: محمد وإيمو — الاتنين عندهم الإعدادات وشاشة المتابعة */
 var ADMIN_IDS = ['mohamed', 'emo'];
@@ -1464,6 +1468,68 @@ function checkNewRequests() {
   }
   notifyState.count = n;
 }
+/* ===== إشعار يومي ٨:٠٠ م ===== */
+function loggedToday(mid) {
+  var d = (db.logs[mid] || {})[dayKey()];
+  if (!d) return false;
+  var any = false;
+  Object.keys(d.prayers || {}).forEach(function (k) {
+    if (d.prayers[k]) any = true;
+  });
+  if (Number(d.quran) > 0 || Number(d.sadaqa) > 0) any = true;
+  Object.keys(d.approvals || {}).forEach(function (k) {
+    if (d.approvals[k] === 'approved') any = true;
+  });
+  Object.keys(d.chores || {}).forEach(function (k) {
+    if (d.chores[k]) any = true;
+  });
+  return any;
+}
+function dailyReminderText() {
+  return 'الحق سجل نقطك عشان يتحسب لك شغل النهاردة ❤️';
+}
+function fireDailyReminder(force) {
+  if (!session) return false;
+  var key = 'family.remind.' + dayKey();
+  try {
+    if (!force && localStorage.getItem(key)) return false;
+  } catch (e) {}
+  if (!force && loggedToday(session)) return false;
+  try {
+    if (notifyPermission() === 'granted') {
+      var n = new Notification('عيلة سعيدة', {
+        body: dailyReminderText(),
+        icon: 'icon-192.png',
+        tag: 'family-daily'
+      });
+      n.onclick = function () {
+        try {
+          window.focus();
+          n.close();
+        } catch (e) {}
+      };
+    }
+  } catch (e) {}
+  try {
+    localStorage.setItem(key, '1');
+  } catch (e) {}
+  return true;
+}
+function scheduleDailyReminder() {
+  try {
+    var now = new Date();
+    var at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0, 0);
+    if (at.getTime() <= now.getTime()) at = new Date(at.getTime() + 86400000);
+    var ms = at.getTime() - now.getTime();
+    setTimeout(function () {
+      fireDailyReminder(false);
+      scheduleDailyReminder();
+    }, ms);
+    if (now.getHours() >= 20) setTimeout(function () {
+      fireDailyReminder(false);
+    }, 2500);
+  } catch (e) {}
+}
 function testNotify() {
   unlockAudio();
   var ok = beep();
@@ -1881,7 +1947,7 @@ function viewSettings() {
     return numField('نقط ' + a.name, 'approvals.' + i + '.points', a.points) + '<div class="field"><label class="f">مين اللي يوافق على ' + a.name + '</label>' + '<select class="sel" onchange="setSetting(\'approvals.' + i + '.approver\', this.value, false)">' + MEMBERS.map(function (m) {
       return '<option value="' + m.id + '"' + (m.id === a.approver ? ' selected' : '') + '>' + m.name + '</option>';
     }).join('') + '</select></div>';
-  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">تنبيه الطلبات</h3>' + '<div class="tiny muted">لما حد يبعت طلب تسجيل أو طلب بند، التطبيق بيصوّت وهو مفتوح. لو سمحت للإشعارات، هيظهر إشعار كمان على الموبايل.</div>' + '<div class="between" style="margin-top:10px;padding:8px 0"><span style="font-weight:800">الإشعارات</span><span class="chip">' + (notifyPermission() === 'granted' ? 'شغالة ✓' : notifyPermission() === 'denied' ? 'مرفوضة' : notifyPermission() === 'unsupported' ? 'مش مدعومة' : 'مسموح؟') + '</span></div>' + '<div class="row" style="gap:8px;margin-top:6px">' + '<button class="btn sm" style="flex:1" onclick="askNotify()">تشغيل الإشعارات</button>' + '<button class="btn sm ghost" style="flex:1" onclick="testNotify()">جرّب التنبيه</button>' + '</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">حسابك</h3>' + '<div class="between" style="padding:8px 0"><div><div style="font-weight:800">' + member(session).name + '</div><div class="tiny muted">' + (currentEmail() || 'مفيش إيميل') + '</div></div><span class="chip">' + (isAdmin() ? 'مسؤول' : 'عضو') + '</span></div>' + '<div class="tiny muted" style="margin-top:6px">الدخول بجوجل بس — مفيش يوزر ولا باسورد. لو عايز تدخل بحساب تاني، اخرج وادخل بالإيميل التاني.</div>' + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات بتتزامن مع سيرفر العيلة · ' + APP_VERSION + '</p>' + navBar('settings') + '</div>');
+  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">تنبيه الطلبات</h3>' + '<div class="tiny muted">لما حد يبعت طلب تسجيل أو طلب بند، التطبيق بيصوّت وهو مفتوح. لو سمحت للإشعارات، هيظهر إشعار كمان على الموبايل.</div>' + '<div class="between" style="margin-top:10px;padding:8px 0"><span style="font-weight:800">الإشعارات</span><span class="chip">' + (notifyPermission() === 'granted' ? 'شغالة ✓' : notifyPermission() === 'denied' ? 'مرفوضة' : notifyPermission() === 'unsupported' ? 'مش مدعومة' : 'مسموح؟') + '</span></div>' + '<div class="row" style="gap:8px;margin-top:6px">' + '<button class="btn sm" style="flex:1" onclick="askNotify()">تشغيل الإشعارات</button>' + '<button class="btn sm ghost" style="flex:1" onclick="testNotify()">جرّب التنبيه</button>' + '</div>' + '<div class="between" style="margin-top:10px;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:800">إشعار يومي ٨:٠٠ م</span><span class="chip">' + (notifyPermission() === 'granted' ? 'شغال ✓' : 'محتاج إذن') + '</span></div>' + '<div class="tiny muted">لو لسه مسجلتش نقطك، هيجيلك إشعار الساعة ٨ بالليل والتطبيق مفتوح أو في الخلفية.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">حسابك</h3>' + '<div class="between" style="padding:8px 0"><div><div style="font-weight:800">' + member(session).name + '</div><div class="tiny muted">' + (currentEmail() || 'مفيش إيميل') + '</div></div><span class="chip">' + (isAdmin() ? 'مسؤول' : 'عضو') + '</span></div>' + '<div class="tiny muted" style="margin-top:6px">الدخول بجوجل بس — مفيش يوزر ولا باسورد. لو عايز تدخل بحساب تاني، اخرج وادخل بالإيميل التاني.</div>' + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات بتتزامن مع سيرفر العيلة · ' + versionLabel() + '</p>' + navBar('settings') + '</div>');
 }
 
 /* ====================== التشغيل ====================== */
@@ -2015,6 +2081,7 @@ function render() {
 }
 db = loadDb();
 setTimeout(checkFresh, 1200);
+setTimeout(scheduleDailyReminder, 2000);
 localCache(); /* عشان الترقية لمرة واحدة تتحفظ على الجهاز فوراً */
 render();
 cloudInit();
