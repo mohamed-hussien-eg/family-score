@@ -258,7 +258,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'familyScore.v1';
-var APP_VERSION = 'v16';
+var APP_VERSION = 'v17';
 var OWNER_ID = 'mohamed'; /* الإعدادات بتظهر لمحمد بس */
 /* الأدمن: محمد وإيمو — الاتنين عندهم الإعدادات وشاشة المتابعة */
 var ADMIN_IDS = ['mohamed', 'emo'];
@@ -1558,7 +1558,7 @@ function viewSettings() {
     return numField('نقط ' + a.name, 'approvals.' + i + '.points', a.points) + '<div class="field"><label class="f">مين اللي يوافق على ' + a.name + '</label>' + '<select class="sel" onchange="setSetting(\'approvals.' + i + '.approver\', this.value, false)">' + MEMBERS.map(function (m) {
       return '<option value="' + m.id + '"' + (m.id === a.approver ? ' selected' : '') + '>' + m.name + '</option>';
     }).join('') + '</select></div>';
-  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">حسابك</h3>' + '<div class="between" style="padding:8px 0"><div><div style="font-weight:800">' + member(session).name + '</div><div class="tiny muted">' + (currentEmail() || 'مفيش إيميل') + '</div></div><span class="chip">' + (isAdmin() ? 'مسؤول' : 'عضو') + '</span></div>' + '<div class="tiny muted" style="margin-top:6px">الدخول بجوجل بس — مفيش يوزر ولا باسورد. لو عايز تدخل بحساب تاني، اخرج وادخل بالإيميل التاني.</div>' + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات محفوظة في المتصفح على الجهاز ده بس · ' + APP_VERSION + '</p>' + navBar('settings') + '</div>');
+  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">حسابك</h3>' + '<div class="between" style="padding:8px 0"><div><div style="font-weight:800">' + member(session).name + '</div><div class="tiny muted">' + (currentEmail() || 'مفيش إيميل') + '</div></div><span class="chip">' + (isAdmin() ? 'مسؤول' : 'عضو') + '</span></div>' + '<div class="tiny muted" style="margin-top:6px">الدخول بجوجل بس — مفيش يوزر ولا باسورد. لو عايز تدخل بحساب تاني، اخرج وادخل بالإيميل التاني.</div>' + '</div>' + '<button class="btn ghost" style="margin:14px 0 6px" onclick="logout()">خروج</button>' + '<p class="tiny muted center" style="margin-bottom:16px">البيانات بتتزامن مع سيرفر العيلة · ' + APP_VERSION + '</p>' + navBar('settings') + '</div>');
 }
 
 /* ====================== التشغيل ====================== */
