@@ -1147,6 +1147,14 @@ function memberByEmail(email) {
   });
   return found;
 }
+function emailForMember(mid) {
+  var map = emailMap();
+  var out = '';
+  Object.keys(map).forEach(function (k) {
+    if (map[k] === mid) out = k;
+  });
+  return out;
+}
 function bindEmail(email, mid) {
   email = String(email || '').toLowerCase();
   if (!email || !mid) return;
@@ -1169,6 +1177,10 @@ function pendingJoins() {
 }
 function requestJoin(mid) {
   var email = currentEmail();
+  if (mid && emailForMember(mid) && emailForMember(mid) !== email) {
+    toast('العضو ده مربوط بإيميل تاني');
+    return;
+  }
   if (!email) {
     toast('سجّل الدخول بجوجل الأول');
     return;
@@ -1200,6 +1212,10 @@ function decideJoin(rid, ok) {
     if (r && r.id === rid) req = r;
   });
   if (!req) return;
+  if (ok && req.memberId && emailForMember(req.memberId) && emailForMember(req.memberId) !== String(req.email || '').toLowerCase()) {
+    toast('العضو ده مربوط بإيميل تاني');
+    return;
+  }
   req.status = ok ? 'approved' : 'rejected';
   req.decidedAt = new Date().toISOString();
   req.decidedBy = session;
@@ -1248,6 +1264,10 @@ function viewJoin() {
     return;
   }
   var rows = MEMBERS.map(function (m) {
+    var bound = emailForMember(m.id);
+    if (bound) {
+      return '<div class="card between" style="width:100%;margin-bottom:10px;opacity:.6">' + '<div class="row">' + ava(m) + '<div><h3>' + m.name + '</h3><div class="tiny muted">مربوط بإيميل تاني</div></div></div>' + '<span style="color:#C4B8AC;font-size:12px">مقفول</span>' + '</div>';
+    }
     return '<button class="card between" style="width:100%;border:0;text-align:right;cursor:pointer;font-family:inherit;margin-bottom:10px" onclick="requestJoin(\'' + m.id + '\')">' + '<div class="row">' + ava(m) + '<div><h3>' + m.name + '</h3><div class="tiny muted">دوس لو ده حسابك</div></div></div>' + '<span style="color:#C4B8AC;font-size:20px">‹</span>' + '</button>';
   }).join('');
   h('<div class="screen">' + head + '<div class="card" style="background:#F3F7FC;border:1px solid #DCE6F1"><div style="font-weight:800">إيميلك لسه مش مربوط بعضو</div><div class="tiny muted" style="margin-top:6px">اختار مين إنت، والطلب هيروح للمسؤول يوافق عليه.</div></div>' + '<div class="stack">' + rows + '</div>' + '<button class="btn plain" style="margin:6px 0 18px" onclick="logout()">تسجيل الخروج</button></div>');
