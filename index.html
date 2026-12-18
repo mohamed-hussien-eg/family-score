@@ -504,6 +504,13 @@ function googleSignIn() {
     provider.setCustomParameters({ prompt: 'select_account' });
     firebase.auth().signInWithPopup(provider).catch(function (err) {
       var code = (err && err.code) || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        /* الموبايلات وبعض المتصفحات بتمنع النافذة — بنحوّل على نفس الصفحة */
+        try {
+          firebase.auth().signInWithRedirect(provider);
+          return;
+        } catch (e2) {}
+      }
       var txt = 'مش عارفين نسجّل الدخول دلوقتي. جرّب تاني.';
       if (code === 'auth/unauthorized-domain') txt = 'الدومين مش متسجل في فايربيز.';
       if (code === 'auth/popup-blocked') txt = 'المتصفح منع النافذة. اسمح بالنوافذ وجرّب تاني.';
@@ -560,6 +567,17 @@ function cloudInit() {
     cloud.members = cloud.root.collection('members');
     firebase.auth().onAuthStateChanged(function (u) {
       cloud.user = u || null;
+      if (u && (u.isAnonymous || !u.email)) {
+        /* أي دخول قديم من غير إيميل بيتشال — الدخول بجوجل بس */
+        cloud.user = null;
+        try {
+          firebase.auth().signOut();
+        } catch (e) {}
+        cloud.on = false;
+        authGate(true, '');
+        syncNotice();
+        return;
+      }
       if (!u) {
         cloud.on = false;
         authGate(true, '');
