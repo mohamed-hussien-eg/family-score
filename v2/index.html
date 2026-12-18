@@ -1163,13 +1163,18 @@ function viewWelcome() {
 
 /* ====================== الدخول / إنشاء حساب ====================== */
 function startGate() {
-  if (accountsCount() === 0) {
+  var dm = deviceMember();
+  if (dm) {
+    enterAs(dm.id);
+    return;
+  }
+  if (MEMBERS.length === 0) {
     view = {
       name: 'signup'
     };
   } else {
     view = {
-      name: 'gate'
+      name: 'switch'
     };
   }
   render();
@@ -1227,8 +1232,17 @@ function accountList() {
   });
 }
 function enterAs(id) {
-  if (!db.accounts[id]) return;
+  var ok = false;
+  MEMBERS.forEach(function (m) {
+    if (m.id === id) ok = true;
+  });
+  if (!ok) return;
+  if (!db.accounts[id]) db.accounts[id] = {
+    username: member(id).name,
+    created: new Date().toISOString()
+  };
   session = id;
+  deviceSet(id);
   revealTotal = false;
   view = {
     name: 'me'
@@ -1314,6 +1328,27 @@ function doReset() {
 }
 var pickEmoji = 0,
   pickTone = 0;
+var DEVICE_KEY = 'familyScore.v2.device';
+function deviceGet() {
+  try {
+    return localStorage.getItem(DEVICE_KEY) || '';
+  } catch (e) {
+    return '';
+  }
+}
+function deviceSet(id) {
+  try {
+    if (id) localStorage.setItem(DEVICE_KEY, id); else localStorage.removeItem(DEVICE_KEY);
+  } catch (e) {}
+}
+function deviceMember() {
+  var id = deviceGet();
+  var found = null;
+  MEMBERS.forEach(function (m) {
+    if (m.id === id) found = m;
+  });
+  return found;
+}
 function setPickEmoji(i) {
   pickEmoji = Number(i) || 0;
   render();
@@ -1335,51 +1370,42 @@ function viewSignup() {
   var first = MEMBERS.length === 0;
   var second = MEMBERS.length === 1;
   var note = first ? 'إنت أول حساب في التطبيق، فبتاخد شارة «مسؤول».' : second ? 'ده تاني حساب في التطبيق، فبياخد شارة «أدمن».' : 'ده حساب عضو عادي. المسؤول والأدمن بس هما اللي عندهم الإعدادات والموافقات.';
-  h('<div class="screen">' + iconHero() + '<div class="card">' + '<div class="field"><label class="f">اسمك</label><input type="text" id="nm" autocomplete="name" placeholder="اكتب اسمك"></div>' + '<div class="field"><label class="f">اختار الإيموجي</label><div class="pick">' + emos + '</div></div>' + '<div class="field"><label class="f">اختار اللون</label><div class="pick">' + cols + '</div></div>' + '<div class="field"><label class="f">اليوزر نيم</label><input type="text" id="u" autocomplete="username" placeholder="حروف وأرقام إنجليزي"></div>' + '<div class="field"><label class="f">الباسورد</label><input type="password" id="p1" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="field"><label class="f">الباسورد تاني</label><input type="password" id="p2" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="err" id="e"></div>' + '<button class="btn" onclick="doCreate()">اعمل الحساب</button>' + '<div class="tiny muted" style="margin-top:10px">' + note + '</div>' + '</div>' + '<button class="btn plain" style="margin-bottom:18px" onclick="go(\'welcome\')">رجوع</button>' + '</div>');
+  h('<div class="screen">' + iconHero() + '<div class="card">' + '<div class="field"><label class="f">اسمك</label><input type="text" id="nm" autocomplete="name" placeholder="اكتب اسمك"></div>' + '<div class="field"><label class="f">اختار الإيموجي</label><div class="pick">' + emos + '</div></div>' + '<div class="field"><label class="f">اختار اللون</label><div class="pick">' + cols + '</div></div>' + '<div class="err" id="e"></div>' + '<button class="btn" onclick="doCreate()">يلا بينا</button>' + '<div class="tiny muted" style="margin-top:10px">' + note + '</div>' + '<div class="tiny muted" style="margin-top:6px">مفيش باسورد. الموبايل بيفتكرك ويدخلك على طول، ولو الجهاز مشترك فيه زرار تبديل المستخدم.</div>' + '</div>' + (MEMBERS.length ? '<button class="btn plain" style="margin-bottom:18px" onclick="go(\'switch\')">رجوع</button>' : '') + '</div>');
 }
 function doCreate() {
   var nm = (document.getElementById('nm').value || '').trim();
-  var u = (document.getElementById('u').value || '').trim().toLowerCase();
-  var p1 = document.getElementById('p1').value || '';
-  var p2 = document.getElementById('p2').value || '';
   var e = document.getElementById('e');
   if (nm.length < 2) {
     e.textContent = 'اكتب اسمك (حرفين على الأقل).';
     return;
   }
-  if (u.length < 3) {
-    e.textContent = 'اليوزر لازم 3 حروف على الأقل.';
-    return;
-  }
-  var taken = false;
-  Object.keys(db.accounts).forEach(function (k) {
-    if (((db.accounts[k] || {}).username || '').toLowerCase() === u) taken = true;
+  var dup = false;
+  MEMBERS.forEach(function (m) {
+    if (m.name === nm) dup = true;
   });
-  if (taken) {
-    e.textContent = 'اليوزر ده مستخدم، جرّب غيره.';
-    return;
-  }
-  if (p1.length < 4) {
-    e.textContent = 'الباسورد لازم 4 حروف أو أرقام على الأقل.';
-    return;
-  }
-  if (p1 !== p2) {
-    e.textContent = 'الباسورد مش زي بعضه.';
+  if (dup) {
+    e.textContent = 'الاسم ده موجود بالفعل. لو ده إنت، اختار اسمك من قايمة المستخدمين.';
     return;
   }
   var m = addMember(nm, EMOJIS[pickEmoji] || EMOJIS[0], pickTone);
   db.accounts[m.id] = {
-    username: u,
-    pass: hashSync(p1),
+    username: m.name,
     created: new Date().toISOString()
   };
   saveDb();
   session = m.id;
+  deviceSet(m.id);
   view = {
     name: 'me'
   };
   render();
   toast('أهلاً ' + m.name + ' · ' + roleWord(m.role));
+}
+function viewSwitch() {
+  var rows = MEMBERS.map(function (m) {
+    return '<button class="card between" style="width:100%;border:0;text-align:right;cursor:pointer;font-family:inherit;margin-bottom:10px" onclick="enterAs(\'' + m.id + '\')">' + '<div class="row">' + ava(m) + '<div><h3>' + m.name + '<span class="roleb ' + (m.role === 'owner' ? 'own' : m.role === 'admin' ? 'adm' : '') + '">' + roleWord(m.role) + '</span></h3>' + '<div class="tiny muted">' + (m.id === deviceGet() ? 'ده المستخدم المسجل على الجهاز' : 'دوس عشان تدخل باسمه') + '</div></div></div>' + '<span style="color:#C4B8AC;font-size:20px">‹</span>' + '</button>';
+  }).join('');
+  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#EFE7DE;color:#8C8178">' + IC.people + '</div>' + '<div><h2>تبديل المستخدم</h2><div class="tiny muted">اختار مين داخل من الجهاز ده</div></div></div></div>' + '<div class="stack">' + rows + '</div>' + '<button class="addmem" style="border-radius:16px;margin-top:4px" onclick="addMemberByAdmin()"><span class="plus">+</span> عضو جديد</button>' + '<div class="grow"></div>' + '<button class="btn plain" style="margin-bottom:16px" onclick="go(\'welcome\')">رجوع</button>' + '</div>');
 }
 function addMemberByAdmin() {
   view = {
@@ -1624,8 +1650,9 @@ function toggleFajr() {
 function logout() {
   session = null;
   revealTotal = false;
+  deviceSet('');
   view = {
-    name: 'welcome'
+    name: MEMBERS.length ? 'switch' : 'welcome'
   };
   render();
 }
@@ -1672,7 +1699,7 @@ function viewSettings() {
     return numField('نقط ' + a.name, 'approvals.' + i + '.points', a.points) + '<div class="field"><label class="f">مين اللي يوافق على ' + a.name + '</label>' + '<select class="sel" onchange="setSetting(\'approvals.' + i + '.approver\', this.value, false)">' + '<option value=""' + (approverOf(a) ? '' : ' selected') + '>الأدمن والمسؤول بس</option>' + MEMBERS.map(function (m) {
       return '<option value="' + m.id + '"' + (approverOf(a) === m.id ? ' selected' : '') + '>' + m.name + '</option>';
     }).join('') + '</select></div>' + '<div class="tiny muted" style="margin-top:6px">المسؤول والأدمن يقدروا يوافقوا برضه دايمًا.</div>';
-  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد (أو المسؤول/الأدمن) يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">باسورد حسابك</h3>' + '<div class="field"><label class="f">باسورد جديد</label><input type="password" id="sp1" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="field"><label class="f">الباسورد الجديد تاني</label><input type="password" id="sp2" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="err" id="spe"></div>' + '<button class="btn sm" onclick="saveMyPassword()">احفظ الباسورد</button>' + '<div class="tiny muted" style="margin-top:9px">الدخول من غير باسورد شغال برضه، فالباسورد هنا حماية شكلية على الجهاز.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">الأعضاء والصلاحيات</h3>' + MEMBERS.map(function (m) {
+  }).join('') + '<div class="tiny muted" style="margin-top:8px">نقط البند مش بتتحسب غير لما الشخص المحدد (أو المسؤول/الأدمن) يوافق عليها.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:12px">الدخول على الجهاز</h3>' + '<div class="tiny muted">مفيش باسورد. الموبايل بيفتكر آخر مستخدم ويدخله على طول. لو الجهاز مشترك، بدّل المستخدم من هنا.</div>' + '<button class="btn sm" style="margin-top:10px" onclick="logout()">تبديل المستخدم</button>' + '</div>' + '<div class="card" style="display:none">' + '<h3 style="margin-bottom:12px">باسورد حسابك</h3>' + '<div class="field"><label class="f">باسورد جديد</label><input type="password" id="sp1" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="field"><label class="f">الباسورد الجديد تاني</label><input type="password" id="sp2" autocomplete="new-password" placeholder="••••••"></div>' + '<div class="err" id="spe"></div>' + '<button class="btn sm" onclick="saveMyPassword()">احفظ الباسورد</button>' + '<div class="tiny muted" style="margin-top:9px">الدخول من غير باسورد شغال برضه، فالباسورد هنا حماية شكلية على الجهاز.</div>' + '</div>' + '<div class="card">' + '<h3 style="margin-bottom:10px">الأعضاء والصلاحيات</h3>' + MEMBERS.map(function (m) {
     var acts = '';
     if (isOwner() && m.id !== session) {
       acts = (m.role === 'member' ? '<button class="checkbtn" style="min-width:76px" onclick="setRole(\'' + m.id + '\',\'admin\')">خليه أدمن</button>' : m.role === 'admin' ? '<button class="checkbtn" style="min-width:76px" onclick="setRole(\'' + m.id + '\',\'member\')">شيله من الأدمن</button>' : '') + '<button class="checkbtn no" style="min-width:56px" onclick="removeMember(\'' + m.id + '\')">مسح</button>';
@@ -1786,6 +1813,9 @@ function render() {
       case 'accounts':
         viewAccounts();
         break;
+      case 'switch':
+        viewSwitch();
+        break;
       case 'me':
         viewMe();
         break;
@@ -1812,6 +1842,14 @@ function render() {
 }
 db = loadDb();
 localCache(); /* عشان الترقية لمرة واحدة تتحفظ على الجهاز فوراً */
+/* الموبايل بيفتكر مين المستخدم ويدخله على طول */
+var bootMember = deviceMember();
+if (bootMember) {
+  session = bootMember.id;
+  view = {
+    name: 'me'
+  };
+}
 render();
 cloudInit();
 
