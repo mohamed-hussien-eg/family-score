@@ -1,0 +1,236 @@
+/* Happy Days — إشعارات الصلاة + إشعار محمد بطلبات الأكواد
+   بيشتغل من GitHub Actions كل ٥ دقايق.
+   - إشعار صلاة بعد كل ميعاد بنص ساعة، لكل أفراد العيلة (أطفال وأدمن ومشرفين)
+   - الآية بتتبدل عشوائي من ١٢ آية
+   - إشعار فوري لمحمد لما حد يطلب كود
+*/
+import fs from 'fs';
+import admin from 'firebase-admin';
+
+const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || fs.readFileSync('/tmp/sa.json', 'utf8'));
+admin.initializeApp({ credential: admin.credential.cert(sa), projectId: 'family-score-673c3' });
+const db = admin.firestore();
+const msg = admin.messaging();
+
+const APP = 'https://mohamed-hussien-eg.github.io/happy-days/';
+const TZ = 'Africa/Cairo';
+const CITY = { lat: 31.2001, lng: 29.9187, offset: 2 };
+const NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+const ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const VERSES = [
+  { t: 'وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ', r: 'البقرة ٤٣' },
+  { t: 'وَأَقِمِ الصَّلَاةَ لِذِكْرِي', r: 'طه ١٤' },
+  { t: 'حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَى', r: 'البقرة ٢٣٨' },
+  { t: 'وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ', r: 'البقرة ٤٥' },
+  { t: 'وَأَقِمِ الصَّلَاةَ طَرَفَيِ النَّهَارِ وَزُلَفًا مِّنَ اللَّيْلِ', r: 'هود ١١٤' },
+  { t: 'وَأْمُرْ أَهْلَكَ بِالصَّلَاةِ وَاصْطَبِرْ عَلَيْهَا', r: 'طه ١٣٢' },
+  { t: 'الَّذِينَ هُمْ عَلَى صَلَاتِهِمْ دَائِمُونَ', r: 'المعارج ٢٣' },
+  { t: 'وَالَّذِينَ هُمْ عَلَى صَلَوَاتِهِمْ يُحَافِظُونَ', r: 'المؤمنون ٩' },
+  { t: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِن ذُرِّيَّتِي', r: 'إبراهيم ٤٠' },
+  { t: 'إِنَّ الصَّلَاةَ تَنْهَى عَنِ الْفَحْشَاءِ وَالْمُنكَرِ', r: 'العنكبوت ٤٥' },
+  { t: 'قَدْ أَفْلَحَ الْمُؤْمِنُونَ الَّذِينَ هُمْ فِي صَلَاتِهِمْ خَاشِعُونَ', r: 'المؤمنون ١-٢' },
+  { t: 'إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا', r: 'النساء ١٠٣' }
+];
+
+/* ===== حساب مواعيد الصلاة (هيئة المساحة المصرية) ===== */
+const dsin = (d) => Math.sin((d * Math.PI) / 180);
+const dcos = (d) => Math.cos((d * Math.PI) / 180);
+const dtan = (d) => Math.tan((d * Math.PI) / 180);
+const darcsin = (x) => (Math.asin(x) * 180) / Math.PI;
+const darccos = (x) => (Math.acos(x) * 180) / Math.PI;
+const darctan2 = (y, x) => (Math.atan2(y, x) * 180) / Math.PI;
+const darccot = (x) => (Math.atan(1 / x) * 180) / Math.PI;
+const fix = (a, b) => { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; };
+function julian(y, m, d) {
+  if (m <= 2) { y -= 1; m += 12; }
+  const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+}
+function sun(jd) {
+  const D = jd - 2451545.0;
+  const g = fix(357.529 + 0.98560028 * D, 360);
+  const q = fix(280.459 + 0.98564736 * D, 360);
+  const L = fix(q + 1.915 * dsin(g) + 0.02 * dsin(2 * g), 360);
+  const e = 23.439 - 0.00000036 * D;
+  const RA = fix(darctan2(dcos(e) * dsin(L), dcos(L)) / 15, 24);
+  let eqt = q / 15 - RA;
+  if (eqt > 12) eqt -= 24;
+  if (eqt < -12) eqt += 24;
+  return { decl: darcsin(dsin(e) * dsin(L)), eqt };
+}
+function prayerTimesRaw(y, m, d) {
+  const { lat, lng, offset } = CITY;
+  const jd = julian(y, m, d) - lng / (15 * 24);
+  const midDay = (th) => fix(12 - sun(jd + th / 24).eqt, 24);
+  const angleTime = (angle, th, ccw) => {
+    const decl = sun(jd + th / 24).decl;
+    const noon = midDay(th);
+    let c = (-dsin(angle) - dsin(decl) * dsin(lat)) / (dcos(decl) * dcos(lat));
+    if (c > 1) c = 1;
+    if (c < -1) c = -1;
+    const tt = darccos(c) / 15;
+    return noon + (ccw ? -tt : tt);
+  };
+  const asrTime = (factor, th) => {
+    const decl = sun(jd + th / 24).decl;
+    return angleTime(-darccot(factor + dtan(Math.abs(lat - decl))), th, false);
+  };
+  let t = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, sunset: 18, maghrib: 18, isha: 18 };
+  for (let i = 0; i < 2; i++) {
+    t.fajr = angleTime(19.5, t.fajr, true);
+    t.sunrise = angleTime(0.833, t.sunrise, true);
+    t.dhuhr = midDay(t.dhuhr);
+    t.asr = asrTime(1, t.asr);
+    t.sunset = angleTime(0.833, t.sunset, false);
+    t.maghrib = t.sunset;
+    t.isha = angleTime(17.5, t.isha, false);
+  }
+  const out = {};
+  for (const k in t) out[k] = fix(t[k] + offset - lng / 15, 24);
+  return out;
+}
+function todayCairo(now) {
+  const s = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const [y, m, d] = s.split('-').map(Number);
+  const raw = prayerTimesRaw(y, m, d);
+  const out = { date: s, times: {} };
+  for (const k in raw) out.times[k] = Date.UTC(y, m - 1, d, 0, 0, 0) + Math.round((raw[k] - CITY.offset) * 3600000);
+  return out;
+}
+
+async function sendTo(tokens, title, body, link, tag) {
+  if (!tokens.length) return { sent: 0 };
+  const res = await msg.sendEachForMulticast({
+    tokens,
+    notification: { title, body },
+    webpush: {
+      fcmOptions: { link },
+      notification: { icon: APP + 'icon-192.png', badge: APP + 'icon-192.png', tag }
+    },
+    data: { url: link, title, body, tag }
+  });
+  const bad = [];
+  res.responses.forEach((r, i) => {
+    const c = (r.error && r.error.code) || '';
+    if (c.indexOf('registration-token-not-registered') >= 0 || c.indexOf('invalid-argument') >= 0) bad.push(tokens[i]);
+  });
+  return { sent: res.successCount, failed: res.failureCount, bad: bad.length };
+}
+
+/* ===== ١) إشعارات الصلاة ===== */
+async function prayerJob(now) {
+  const t = todayCairo(now);
+  const nowMs = now.getTime();
+  const due = [];
+  for (const pid of ORDER) {
+    const at = t.times[pid] + 30 * 60000;
+    if (nowMs >= at && nowMs < at + 25 * 60000) due.push({ pid, at });
+  }
+  if (!due.length) return 'مفيش صلاة مستحقة';
+  const fams = await db.collection('families').get();
+  let sent = 0, famsN = 0;
+  for (const fam of fams.docs) {
+    const data = fam.data() || {};
+    if (!data.gate) continue; /* العيلة القديمة (family-score) مش بتاخد إشعارات الصلاة */
+    famsN++;
+    const membersSnap = await fam.ref.collection('members').get();
+    const logged = {};
+    membersSnap.forEach((m) => {
+      const lg = (m.data() || {}).logs || {};
+      const day = lg[t.date] || {};
+      logged[m.id] = (day.prayers || {});
+    });
+    const devSnap = await fam.ref.collection('devices').get();
+    for (const d of due) {
+      const markerRef = fam.ref.collection('prayerSent').doc(t.date + '_' + d.pid);
+      const mk = await markerRef.get();
+      if (mk.exists) continue;
+      const tokens = [];
+      devSnap.forEach((doc) => {
+        const v = doc.data() || {};
+        if (!v.token) return;
+        const mid = v.member || '';
+        if (mid && logged[mid] && logged[mid][d.pid]) return; /* سجلها خلاص */
+        tokens.push(v.token);
+      });
+      if (tokens.length) {
+        const v = VERSES[Math.floor(Math.random() * VERSES.length)];
+        const link = APP + '?p=' + d.pid + '&d=' + t.date;
+        const body = v.t + ' — ' + v.r + '\nصليت ' + NAMES[d.pid] + '؟ ❤️';
+        const r = await sendTo(tokens, 'صلاة ' + NAMES[d.pid], body, link, 'prayer-' + d.pid);
+        sent += r.sent;
+      }
+      await markerRef.set({ date: t.date, prayer: d.pid, at: d.at, sentAt: Date.now(), tokens: tokens.length });
+    }
+  }
+  return `صلوات مستحقة: ${due.map((x) => x.pid).join(',')} · عيلات: ${famsN} · إشعارات: ${sent}`;
+}
+
+/* ===== ٢) تشجيع القرآن بعد العشا بساعة ===== */
+async function quranJob(now) {
+  const t = todayCairo(now);
+  const at = t.times.isha + 60 * 60000;
+  if (now.getTime() < at || now.getTime() >= at + 25 * 60000) return 'مش وقته';
+  const fams = await db.collection('families').get();
+  let sent = 0, famsN = 0;
+  for (const fam of fams.docs) {
+    const data = fam.data() || {};
+    if (!data.gate) continue;
+    const markerRef = fam.ref.collection('prayerSent').doc(t.date + '_quran');
+    const mk = await markerRef.get();
+    if (mk.exists) continue;
+    const membersSnap = await fam.ref.collection('members').get();
+    const pages = {};
+    membersSnap.forEach((m) => {
+      const lg = (m.data() || {}).logs || {};
+      const day = lg[t.date] || {};
+      pages[m.id] = Number(day.quran) || 0;
+    });
+    const devSnap = await fam.ref.collection('devices').get();
+    const tokens = [];
+    devSnap.forEach((doc) => {
+      const v = doc.data() || {};
+      if (!v.token) return;
+      const mid = v.member || '';
+      if (mid && pages[mid] > 0) return; /* قرأ خلاص */
+      tokens.push(v.token);
+    });
+    if (tokens.length) {
+      const link = APP;
+      const body = 'لسه مفيش قرآن النهاردة — صفحة واحدة بس وتنوّر يومك ❤️';
+      const r = await sendTo(tokens, 'صفحة واحدة تكفي', body, link, 'quran-daily');
+      sent += r.sent;
+      famsN++;
+    }
+    await markerRef.set({ date: t.date, kind: 'quran', at: at, sentAt: Date.now(), tokens: tokens.length });
+  }
+  return `قرآن · عيلات: ${famsN} · إشعارات: ${sent}`;
+}
+
+/* ===== ٣) إشعار محمد بطلبات الأكواد ===== */
+async function gateJob(now) {
+  const q = await db.collection('gateRequests').where('status', '==', 'pending').limit(20).get();
+  if (q.empty) return 'مفيش طلبات أكواد';
+  const devSnap = await db.collection('adminDevices').get();
+  const tokens = [];
+  devSnap.forEach((d) => { if ((d.data() || {}).token) tokens.push(d.data().token); });
+  let sent = 0;
+  for (const doc of q.docs) {
+    const v = doc.data() || {};
+    if (v.notified === true) continue;
+    if (tokens.length) {
+      const body = (v.name || 'حد') + ' طلب كود تفعيل' + (v.email ? ' — ' + v.email : '');
+      const r = await sendTo(tokens, 'طلب كود جديد', body, APP + '?gate=1', 'gate-req');
+      sent += r.sent;
+    }
+    await doc.ref.set({ notified: true, notifiedAt: Date.now() }, { merge: true });
+  }
+  return `طلبات: ${q.size} · إشعارات: ${sent}`;
+}
+
+const now = process.env.FAKE_NOW ? new Date(process.env.FAKE_NOW) : new Date();
+console.log('now UTC:', now.toISOString(), '| Cairo:', new Intl.DateTimeFormat('en-GB', { timeZone: TZ, dateStyle: 'short', timeStyle: 'short' }).format(now));
+console.log('prayer:', await prayerJob(now));
+console.log('quran:', await quranJob(now));
+console.log('gate:', await gateJob(now));
+process.exit(0);
