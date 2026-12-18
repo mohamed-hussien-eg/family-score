@@ -1,0 +1,27 @@
+name: daily-reminder
+
+on:
+  schedule:
+    - cron: '0 17 * * *'   # 20:00 Cairo in summer (UTC+3)
+    - cron: '0 18 * * *'   # 20:00 Cairo in winter (UTC+2)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: install
+        working-directory: scripts
+        run: npm install --no-audit --no-fund
+      - name: send reminder
+        working-directory: scripts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node remind.mjs
