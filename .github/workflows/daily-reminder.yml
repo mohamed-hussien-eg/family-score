@@ -1,0 +1,36 @@
+name: daily-reminder
+
+# ملاحظة (٢٠ ديسمبر ٢٠٢٦): الإرسال التلقائي متوقف بالكامل.
+# الـworkflow ده كان بيبعت إشعار الساعة ٨ لعيلة «سعيدة» (Happy Family) بس،
+# والتطبيق الشغال دلوقتي هو Happy Days. عشان كده شلت التشغيل المجدول:
+# مفيش أي تشغيل تلقائي، والتشغيل بقى يدوي فقط من زرار Run workflow.
+# send-now و watch ما اتلمسوش.
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'send now even if Cairo time is not 20:00'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: install
+        working-directory: scripts
+        run: npm install --no-audit --no-fund
+      - name: send reminder
+        working-directory: scripts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: node remind.mjs
